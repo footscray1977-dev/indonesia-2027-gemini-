@@ -1,6 +1,29 @@
 (() => {
   const D = window.TRIP_DATA;
-  const STORAGE_KEY = "indo2027_gemini_state_v1";
+  const EX = window.TRIP_EXTRAS || { nodeCoords: {}, loopCoords: {}, rainBackups: {}, videos: [] };
+  const STORAGE_KEY = "indo2027_gemini_state_v2";
+
+  const defaultState = {
+    dayNotes: {},
+    shortlist: [],
+    orgDone: {},
+    packDone: {},
+    customPacking: [],
+    customExpenses: []
+  };
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("indo2027_gemini_state_v1");
+      return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+    } catch {
+      return { ...defaultState };
+    }
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
 
   document.getElementById("appRoot").innerHTML = `
   <header class="topbar">
@@ -18,7 +41,9 @@
         <div class="clock-pill" id="countdownPill">Departure <strong>--d</strong></div>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn-ghost-light" id="exportBackupBtn">Export Backup ↓</button>
+        <button type="button" class="btn-cmd" id="openCmdBtn">Search Atlas <span class="kbd-chip">⌘K</span></button>
+        <button type="button" class="btn-ghost-light" id="printSheetBtn" title="Print or Save Pocket PDF">Print Sheet</button>
+        <button type="button" class="btn-ghost-light" id="exportBackupBtn">Backup ↓</button>
         <button type="button" class="btn-sos" id="openSosBtn">Emergency SOS</button>
       </div>
     </div>
@@ -27,11 +52,11 @@
         <button type="button" class="nav-tab active" data-view="overview">01 Atlas &amp; Overview</button>
         <button type="button" class="nav-tab" data-view="itinerary">02 19-Day Itinerary</button>
         <button type="button" class="nav-tab" data-view="stays">03 Stays, Flights &amp; Boats</button>
-        <button type="button" class="nav-tab" data-view="explore">04 Explore, Loops &amp; Meno</button>
+        <button type="button" class="nav-tab" data-view="explore">04 Loops, Meno &amp; Cinema</button>
         <button type="button" class="nav-tab" data-view="food">05 Food &amp; Street Eats</button>
-        <button type="button" class="nav-tab" data-view="budget">06 Budget &amp; IDR</button>
+        <button type="button" class="nav-tab" data-view="budget">06 Budget &amp; FX</button>
         <button type="button" class="nav-tab" data-view="prep">07 Prep, Visa &amp; Packing</button>
-        <button type="button" class="nav-tab" data-view="language">08 Bahasa Audio</button>
+        <button type="button" class="nav-tab" data-view="language">08 Bahasa Studio</button>
       </div>
     </nav>
   </header>
@@ -39,13 +64,19 @@
   <main class="main-wrap">
     <section id="view-overview" class="view-panel active">
       <div class="hero-atlas">
-        <img src="assets/scene-0.jpg" alt="Bali and Gili Islands coastal landscape" class="hero-bg" />
+        <img id="heroBgImg" src="assets/scene-0.jpg" alt="Bali and Gili Islands coastal landscape" class="hero-bg" />
         <div class="hero-overlay"></div>
         <div class="hero-content">
           <div>
-            <div class="hero-kicker">Cairns ↔ Bali &amp; Lombok · Interactive Travel Atlas</div>
-            <h1 class="hero-title">From green Ubud mornings to turquoise Gili &amp; Lombok days.</h1>
-            <p class="hero-desc">Five nights inland in Ubud, five nights on Gili Trawangan, five slower nights on Gili Air, and three nights in Kuta Lombok with East and West coast beach loops.</p>
+            <div class="hero-scene-pills" id="heroScenePills">
+              <button type="button" class="scene-pill active" data-scene="all">Full Route</button>
+              <button type="button" class="scene-pill" data-scene="ubud">01 Ubud (5n)</button>
+              <button type="button" class="scene-pill" data-scene="gilit">02 Gili T (5n)</button>
+              <button type="button" class="scene-pill" data-scene="giliair">03 Gili Air (5n)</button>
+              <button type="button" class="scene-pill" data-scene="kuta">04 Kuta Lombok (3n)</button>
+            </div>
+            <h1 class="hero-title" id="heroTitle">From green Ubud mornings to turquoise Gili &amp; Lombok days.</h1>
+            <p class="hero-desc" id="heroDesc">Five nights inland in Ubud, five nights on Gili Trawangan, five slower nights on Gili Air, and three nights in Kuta Lombok with East and West coast beach loops.</p>
           </div>
           <div class="hero-stats">
             <div class="stat-chip"><span class="lbl">Flights</span><span class="val">JQ90 · 8B5257 · JQ91 ✓</span></div>
@@ -54,48 +85,66 @@
             <div class="stat-chip"><span class="lbl">Still to Book</span><span class="val">3 Boats + Drivers</span></div>
           </div>
         </div>
-        <div class="hero-quick-col">
-          <p class="quick-box-title">Quick Jump</p>
-          <button type="button" class="quick-action-btn" data-jump="itinerary"><span>Open 19-Day Itinerary &amp; Weather</span><span>→</span></button>
-          <button type="button" class="quick-action-btn" data-jump="stays" data-sub="12feb"><span>12 Feb LOP → DPS → Cairns Connection</span><span>→</span></button>
-          <button type="button" class="quick-action-btn" data-jump="explore" data-sub="loops"><span>Kuta Lombok East &amp; West Loops</span><span>→</span></button>
-          <button type="button" class="quick-action-btn" data-jump="food" data-dest="kuta"><span>Ramadan Street Food &amp; NOHI Menu</span><span>→</span></button>
-          <a href="${D.meta.driveFolderUrl}" target="_blank" rel="noopener" class="quick-action-btn"><span>Private Travel Docs (Google Drive)</span><span>↗</span></a>
+        <div class="hero-right-col">
+          <div class="readiness-box" id="readinessBox"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="quick-action-btn" data-jump="itinerary"><span>19-Day Itinerary &amp; Rain Backups</span><span>→</span></button>
+            <button type="button" class="quick-action-btn" data-jump="stays"><span>12 Feb LOP → DPS → Cairns Simulator</span><span>→</span></button>
+            <button type="button" class="quick-action-btn" data-jump="explore" data-sub="loops"><span>Kuta East &amp; West Coast Loops</span><span>→</span></button>
+            <button type="button" class="quick-action-btn" data-jump="explore" data-sub="cinema"><span>4K Destination Video Cinema</span><span>▶</span></button>
+            <a href="${D.meta.driveFolderUrl}" target="_blank" rel="noopener" class="quick-action-btn"><span>Private Travel Docs (Google Drive)</span><span>↗</span></a>
+          </div>
         </div>
+      </div>
+
+      <div class="journey-ribbon-wrap">
+        <div class="ribbon-head">
+          <strong style="font-size:0.86rem;">19-Day Journey Scrubber · Tap any day to open its full dossier &amp; notes</strong>
+          <div style="display:flex;gap:10px;font-size:0.74rem;color:var(--ink-muted);flex-wrap:wrap;">
+            <span><strong style="color:var(--ubud);">■</strong> Ubud (25–29 Jan)</span>
+            <span><strong style="color:var(--gilit);">■</strong> Gili T (30 Jan–3 Feb)</span>
+            <span><strong style="color:var(--giliair);">■</strong> Gili Air (4–8 Feb)</span>
+            <span><strong style="color:var(--kuta);">■</strong> Kuta Lombok (9–12 Feb)</span>
+          </div>
+        </div>
+        <div class="journey-ribbon" id="journeyRibbon"></div>
       </div>
 
       <div class="sec-head">
         <div>
-          <h2>Interactive Archipelago Route Map</h2>
-          <p>Click any airport, harbour, or island base to inspect timings, bookings, and transfers.</p>
+          <h2>Interactive Archipelago &amp; Street Atlas</h2>
+          <p>Zoom down to street level across Bali, the Gilis, and South Lombok. Toggle satellite imagery, filter pins, or play the 19-day route flyover.</p>
         </div>
+        <button type="button" class="btn-primary" id="playFlyoverBtn">▶ Play 19-Day Flyover</button>
       </div>
       <div class="atlas-map-card">
-        <div class="svg-map-wrap">
-          <svg viewBox="0 0 100 92" preserveAspectRatio="xMidYMid meet" aria-label="Interactive Bali, Gili and Lombok route map">
-            <defs>
-              <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#5eead4" />
-                <stop offset="50%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#fb923c" />
-              </linearGradient>
-            </defs>
-            <path d="M8,46 Q18,32 32,36 Q42,42 40,56 Q28,66 14,64 Z" fill="rgba(45, 212, 191, 0.14)" stroke="rgba(94, 234, 212, 0.35)" stroke-width="0.4" />
-            <text x="19" y="54" fill="rgba(255,255,255,0.35)" font-size="3.2" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">BALI</text>
-            <path d="M70,35 Q84,32 90,48 Q88,76 75,80 Q65,72 68,50 Z" fill="rgba(251, 146, 60, 0.14)" stroke="rgba(251, 146, 60, 0.35)" stroke-width="0.4" />
-            <text x="76" y="56" fill="rgba(255,255,255,0.35)" font-size="3.2" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">LOMBOK</text>
-            <path d="M92,78 Q55,84 18,62" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.55" stroke-dasharray="1.5 1.5" />
-            <path d="M18,62 Q20,50 24,42 L38,50 Q45,38 52,30 L60,26 L68,31 L76,42 L77,74 L72,60 Q45,62 18,62" fill="none" stroke="url(#routeGrad)" stroke-width="0.85" />
-            <g id="mapNodesLayer"></g>
-          </svg>
+        <div class="map-toolbar">
+          <div class="pill-group" id="mapFocusPills">
+            <button type="button" class="pill-btn active" data-focus="all">Full Route</button>
+            <button type="button" class="pill-btn" data-focus="ubud">Ubud</button>
+            <button type="button" class="pill-btn" data-focus="padangbai">Padang Bai</button>
+            <button type="button" class="pill-btn" data-focus="gilit">Gili T</button>
+            <button type="button" class="pill-btn" data-focus="gilimeno">Gili Meno</button>
+            <button type="button" class="pill-btn" data-focus="giliair">Gili Air</button>
+            <button type="button" class="pill-btn" data-focus="kuta">Kuta Lombok</button>
+          </div>
+          <div class="pill-group">
+            <button type="button" class="pill-btn active" id="layerToggleStays">Stays</button>
+            <button type="button" class="pill-btn active" id="layerToggleActs">Top Activities</button>
+            <button type="button" class="pill-btn" id="layerToggleLoops">Kuta Loops</button>
+            <button type="button" class="pill-btn" id="toggleSatelliteBtn">Satellite View</button>
+          </div>
         </div>
-        <div class="map-inspector" id="mapInspector"></div>
+        <div class="atlas-split">
+          <div id="atlasLeafletMap" class="leaflet-stage"></div>
+          <div class="map-inspector" id="mapInspector"></div>
+        </div>
       </div>
 
       <div class="sec-head">
         <div>
-          <h2>Live Weather · 4 Bases</h2>
-          <p>Live 16-day forecast when trip dates are within range, or Jan–Feb wet-season climate outlook via Open-Meteo.</p>
+          <h2>Live Weather &amp; 7-Day Outlook · 4 Bases</h2>
+          <p>Current conditions and 7-day temperature + rain-chance sparklines via Open-Meteo.</p>
         </div>
         <button type="button" class="btn-outline" id="refreshWeatherBtn">Refresh Weather ↻</button>
       </div>
@@ -104,7 +153,7 @@
       <div class="sec-head">
         <div>
           <h2>Your Four Bases · 18 Nights</h2>
-          <p>Click any chapter to jump straight to its stay details, itinerary days, or food picks.</p>
+          <p>Click any chapter to inspect its daily schedule, stays, or local food.</p>
         </div>
       </div>
       <div class="grid-4" id="overviewChapters"></div>
@@ -114,9 +163,10 @@
       <div class="sec-head">
         <div>
           <h2>19-Day Interactive Itinerary</h2>
-          <p>25 January – 12 February 2027 (plus 13 Feb Cairns arrival). Click any day for full schedule, transport notes &amp; personal journal.</p>
+          <p>25 January – 12 February 2027 (plus 13 Feb Cairns arrival). Toggle wet-season backups or click any day for audio briefing &amp; notes.</p>
         </div>
         <div class="pill-group">
+          <button type="button" class="pill-btn" id="rainModeBtn">☂ Show Rain Backups</button>
           <button type="button" class="pill-btn active" data-itin-mode="timeline">Timeline View</button>
           <button type="button" class="pill-btn" data-itin-mode="calendar">Calendar Grid</button>
         </div>
@@ -137,23 +187,31 @@
       <div class="sec-head">
         <div>
           <h2>Stays, Flights &amp; Boat Desk</h2>
-          <p>All four confirmed stays with nearby ATMs, booked Jetstar + TransNusa flights, and boat crossing comparisons.</p>
+          <p>All four confirmed stays with payment progress, 12 Feb flight connection simulator, and 14 boat sailings.</p>
         </div>
       </div>
       <h3 style="font-family:var(--font-display);margin:8px 0 14px;">Confirmed Accommodation (4 Bases · 18 Nights)</h3>
       <div class="grid-2" id="staysGrid"></div>
-      <h3 id="flightsAnchor" style="font-family:var(--font-display);margin:32px 0 14px;">Booked Flights &amp; 12 Feb Connection Simulator</h3>
+
+      <h3 id="flightsAnchor" style="font-family:var(--font-display);margin:32px 0 14px;">Booked Flights &amp; 12 Feb Connection Risk Simulator</h3>
       <div class="grid-3" id="flightsGrid"></div>
+
       <div class="card" style="margin-top:18px;">
-        <div class="sec-head" style="margin-bottom:12px;">
+        <div class="sec-head" style="margin-bottom:14px;">
           <div>
-            <h3 style="margin:0;font-family:var(--font-display);">Friday 12 February · Airport Day Timeline</h3>
-            <p style="margin:4px 0 0;font-size:0.86rem;color:var(--ink-muted);">Separate tickets (TransNusa 8B5257 → Jetstar JQ91) with a 5h 35m DPS buffer. Collect bags and re-check in.</p>
+            <h3 style="margin:0;font-family:var(--font-display);">12 Feb LOP → DPS → Cairns Delay Simulator</h3>
+            <p style="margin:4px 0 0;font-size:0.86rem;color:var(--ink-muted);">Test how a delay on TransNusa 8B5257 (separate ticket) affects your 20:10 Jetstar JQ91 check-in buffer.</p>
           </div>
-          <span class="badge badge-partial">Kuta → LOP driver still to arrange</span>
+          <span class="badge badge-paid" id="simStatusBadge">Safe · 2h 35m buffer before check-in</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;background:var(--surface-alt);padding:12px 16px;border-radius:12px;">
+          <label for="simDelayRange" style="font-weight:700;font-size:0.85rem;">8B5257 Delay: <span id="simDelayVal" class="mono">0 min</span></label>
+          <input type="range" id="simDelayRange" min="0" max="180" step="15" value="0" style="flex:1;min-width:180px;accent-color:var(--gilit);" />
+          <span id="simResultText" class="mono" style="font-size:0.84rem;font-weight:600;">Est. DPS land 17:35 · Bags/Walk ~18:20</span>
         </div>
         <div class="grid-3" id="airportTimelineGrid"></div>
       </div>
+
       <h3 style="font-family:var(--font-display);margin:32px 0 14px;">Boat Crossings (3 Legs · Still to Book)</h3>
       <div class="card" style="margin-bottom:18px;">
         <div class="sec-head" style="margin-bottom:10px;">
@@ -180,8 +238,8 @@
     <section id="view-explore" class="view-panel">
       <div class="sec-head">
         <div>
-          <h2>Explore, Kuta Coast Loops &amp; Gili Meno</h2>
-          <p>Stop-by-stop Lombok driver loops, Gili Meno day-trip lounge guide, and Top-10 activity pins for every base.</p>
+          <h2>Kuta Coast Loops, Gili Meno &amp; 4K Video Cinema</h2>
+          <p>Interactive Lombok driving loop map, Gili Meno day-trip cost calculator, Top-10 pins, and curated 4K destination videos.</p>
         </div>
       </div>
       <div class="controls-bar">
@@ -189,6 +247,7 @@
           <button type="button" class="pill-btn active" data-ex-tab="loops">Kuta East &amp; West Loops</button>
           <button type="button" class="pill-btn" data-ex-tab="meno">Gili Meno Day Trip</button>
           <button type="button" class="pill-btn" data-ex-tab="top10">Top-10 Activity Pins</button>
+          <button type="button" class="pill-btn" data-ex-tab="cinema">4K Video Cinema ▶</button>
         </div>
       </div>
       <div id="exploreContent"></div>
@@ -198,7 +257,7 @@
       <div class="sec-head">
         <div>
           <h2>Local Food, Coffee &amp; Street Eats</h2>
-          <p>Curated spots across all four bases plus Gili Meno, with real venue photos, IDR allowances, and your personal shortlist.</p>
+          <p>All 46 curated spots across every base, with real venue photos, budget-tier filters, and your personal shortlist.</p>
         </div>
         <button type="button" class="btn-outline" id="copyShortlistBtn">Copy Shortlist (<span id="shortlistCount">0</span>)</button>
       </div>
@@ -221,6 +280,12 @@
             <option value="Street">Night Market / Street</option>
             <option value="Special">Special / Change of Pace</option>
           </select>
+          <select id="foodTierSelect" class="select-input" aria-label="Filter by price tier">
+            <option value="all">All Price Tiers</option>
+            <option value="budget">Budget (&lt; Rp 60k)</option>
+            <option value="mid">Mid-Range (Rp 60k–160k)</option>
+            <option value="splurge">Special / Splurge</option>
+          </select>
           <input type="search" id="foodSearchInput" class="search-input" placeholder="Search dish, venue or street..." />
         </div>
       </div>
@@ -230,14 +295,15 @@
     <section id="view-budget" class="view-panel">
       <div class="sec-head">
         <div>
-          <h2>Budget, Cash &amp; IDR ↔ AUD Calculator</h2>
-          <p>Pre-loaded with your booked stays, Oasis 50% balance, TransNusa flight, boat &amp; driver allowances, and island cash plan.</p>
+          <h2>Budget, Live FX &amp; Cash Desk</h2>
+          <p>Visual spend breakdown across Paid, Remaining Due, and Estimated items, plus live AUD ↔ IDR conversion.</p>
         </div>
       </div>
-      <div class="grid-2" style="margin-bottom:20px;">
+      <div class="grid-3" style="margin-bottom:20px;">
+        <div class="card" id="budgetSummaryCard"></div>
         <div class="card">
-          <h3 style="margin:0 0 10px;font-family:var(--font-display);">Quick Currency Converter</h3>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <h3 style="margin:0 0 10px;font-family:var(--font-display);">Live AUD ↔ IDR Converter</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div>
               <label for="calcAud" style="font-size:0.78rem;color:var(--ink-muted);display:block;margin-bottom:4px;">AUD ($)</label>
               <input type="number" id="calcAud" class="search-input" style="width:100%;border-radius:10px;" value="100" />
@@ -247,12 +313,12 @@
               <input type="number" id="calcIdr" class="search-input" style="width:100%;border-radius:10px;" value="1035000" />
             </div>
           </div>
-          <p style="font-size:0.78rem;color:var(--ink-muted);margin:10px 0 0;">Reference rate: 1 AUD ≈ <span id="rateDisplay">10,350</span> IDR.</p>
+          <p style="font-size:0.78rem;color:var(--ink-muted);margin:10px 0 0;" id="fxRateNote">Rate: 1 AUD ≈ <span id="rateDisplay">10,350</span> IDR (fetching live...)</p>
         </div>
         <div class="card">
-          <h3 style="margin:0 0 10px;font-family:var(--font-display);">Island Cash Strategy (29 Jan)</h3>
-          <p style="margin:0 0 8px;font-size:0.88rem;"><strong>Suggested starting balance:</strong> IDR 3,000,000 before Padang Bai → Gili T on 30 Jan (less cash held).</p>
-          <p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">10-night Gili T + Gili Air allowance: IDR 4M–5M. Separate from Oasis Dune Villas IDR 2,175,000 balance.</p>
+          <h3 style="margin:0 0 10px;font-family:var(--font-display);">Island Cash Plan (29 Jan)</h3>
+          <p style="margin:0 0 8px;font-size:0.86rem;"><strong>Withdraw 29 Jan:</strong> IDR 3,000,000 starting cash before Padang Bai → Gili T on 30 Jan.</p>
+          <p style="margin:0;font-size:0.82rem;color:var(--ink-muted);">10-night Gili T + Gili Air allowance: IDR 4M–5M. Separate from Oasis Dune Villas IDR 2,175,000 balance.</p>
         </div>
       </div>
       <div class="table-wrap" style="margin-bottom:20px;">
@@ -277,7 +343,7 @@
       <div class="sec-head">
         <div>
           <h2>Pre-Trip Command Center</h2>
-          <p>Action checklist, entry documents, travel insurance, health &amp; wet-season notes, and interactive packing list.</p>
+          <p>Action checklist, entry documents, travel insurance, health &amp; wet-season notes, and customisable packing list.</p>
         </div>
       </div>
       <div class="grid-2" style="margin-bottom:22px;">
@@ -325,6 +391,10 @@
           <h3 style="margin:0;font-family:var(--font-display);">Interactive Packing Checklist</h3>
           <span class="badge badge-neutral" id="packProgressBadge">0 / 13 packed</span>
         </div>
+        <form id="customPackForm" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+          <input type="text" id="customPackInput" class="search-input" placeholder="Add custom packing item (e.g., GoPro mount)..." style="flex:1;border-radius:10px;" />
+          <button type="submit" class="btn-primary">+ Add Item</button>
+        </form>
         <div class="grid-2" id="packingList"></div>
       </div>
     </section>
@@ -332,27 +402,32 @@
     <section id="view-language" class="view-panel">
       <div class="sec-head">
         <div>
-          <h2>Bahasa Indonesia Audio Phrasebook</h2>
-          <p>Tap the speaker icon on any phrase to hear Indonesian pronunciation offline via Web Speech synthesis.</p>
+          <h2>Bahasa Indonesia Audio &amp; Flashcard Studio</h2>
+          <p>Hear Indonesian pronunciation offline via Web Speech synthesis, or switch to Flashcard Quiz mode to practise.</p>
         </div>
         <div class="pill-group">
-          <button type="button" class="pill-btn active" data-speed="0.95">Normal Speed</button>
-          <button type="button" class="pill-btn" data-speed="0.72">Slow Practice (0.7x)</button>
+          <button type="button" class="pill-btn active" data-lang-mode="list">Phrasebook</button>
+          <button type="button" class="pill-btn" data-lang-mode="quiz">Flashcard Quiz</button>
+          <button type="button" class="pill-btn active" data-speed="0.95">Normal</button>
+          <button type="button" class="pill-btn" data-speed="0.72">Slow (0.7x)</button>
         </div>
       </div>
-      <div class="controls-bar">
-        <div class="pill-group" id="phraseCatFilters">
-          <button type="button" class="pill-btn active" data-pcat="all">All Phrases</button>
-          <button type="button" class="pill-btn" data-pcat="Greetings">Greetings</button>
-          <button type="button" class="pill-btn" data-pcat="Money">Money &amp; Bargaining</button>
-          <button type="button" class="pill-btn" data-pcat="Food">Food &amp; Drink</button>
-          <button type="button" class="pill-btn" data-pcat="Transport">Transport</button>
-          <button type="button" class="pill-btn" data-pcat="Reef & Island">Reef &amp; Island</button>
-          <button type="button" class="pill-btn" data-pcat="Safety">Health &amp; Safety</button>
+      <div id="langListArea">
+        <div class="controls-bar">
+          <div class="pill-group" id="phraseCatFilters">
+            <button type="button" class="pill-btn active" data-pcat="all">All Phrases</button>
+            <button type="button" class="pill-btn" data-pcat="Greetings">Greetings</button>
+            <button type="button" class="pill-btn" data-pcat="Money">Money &amp; Bargaining</button>
+            <button type="button" class="pill-btn" data-pcat="Food">Food &amp; Drink</button>
+            <button type="button" class="pill-btn" data-pcat="Transport">Transport</button>
+            <button type="button" class="pill-btn" data-pcat="Reef & Island">Reef &amp; Island</button>
+            <button type="button" class="pill-btn" data-pcat="Safety">Health &amp; Safety</button>
+          </div>
+          <input type="search" id="phraseSearchInput" class="search-input" placeholder="Search English or Indonesian..." />
         </div>
-        <input type="search" id="phraseSearchInput" class="search-input" placeholder="Search English or Indonesian..." />
+        <div class="grid-2" id="phrasesGrid"></div>
       </div>
-      <div class="grid-2" id="phrasesGrid"></div>
+      <div id="langQuizArea" style="display:none;"></div>
     </section>
   </main>
 
@@ -386,28 +461,28 @@
       <img id="photoModalImg" src="" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;" />
     </div>
   </div>
+
+  <div class="modal-backdrop" id="videoModal">
+    <div class="modal-card" style="max-width:840px;padding:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong id="videoModalTitle">Destination Video</strong>
+        <button type="button" class="btn-outline" id="closeVideoBtn">Close ✕</button>
+      </div>
+      <div id="videoFrameWrap" style="position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cmdModal">
+    <div class="modal-card" style="max-width:620px;padding:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong>Search Entire Travel Atlas</strong>
+        <button type="button" class="btn-outline" id="closeCmdBtn">Esc</button>
+      </div>
+      <input type="search" id="cmdInput" class="search-input" placeholder="Search days, beaches, restaurants, boats, ATMs, phrases..." style="width:100%;border-radius:12px;margin-bottom:12px;" />
+      <div id="cmdResults" style="display:flex;flex-direction:column;gap:4px;max-height:360px;overflow-y:auto;"></div>
+    </div>
+  </div>
   `;
-
-  const defaultState = {
-    dayNotes: {},
-    shortlist: [],
-    orgDone: {},
-    packDone: {},
-    customExpenses: []
-  };
-
-  let state = loadState();
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
-    } catch {
-      return { ...defaultState };
-    }
-  }
-  function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-  }
 
   // --- Navigation ---
   const views = document.querySelectorAll(".view-panel");
@@ -417,21 +492,16 @@
     views.forEach(v => v.classList.toggle("active", v.id === `view-${viewId}`));
     navTabs.forEach(t => t.classList.toggle("active", t.dataset.view === viewId));
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (viewId === "overview" && atlasMap) setTimeout(() => atlasMap.invalidateSize(), 240);
+    if (viewId === "explore" && loopMap) setTimeout(() => loopMap.invalidateSize(), 240);
   }
 
-  navTabs.forEach(tab => {
-    tab.addEventListener("click", () => switchView(tab.dataset.view));
-  });
+  navTabs.forEach(tab => tab.addEventListener("click", () => switchView(tab.dataset.view)));
 
   document.querySelectorAll("[data-jump]").forEach(btn => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.jump;
       switchView(target);
-      if (target === "food" && btn.dataset.dest) {
-        foodDest = btn.dataset.dest;
-        document.querySelectorAll("#foodDestFilters .pill-btn").forEach(p => p.classList.toggle("active", p.dataset.dest === foodDest));
-        renderFood();
-      }
       if (target === "explore" && btn.dataset.sub) {
         exploreTab = btn.dataset.sub;
         document.querySelectorAll("#exploreTabPills .pill-btn").forEach(p => p.classList.toggle("active", p.dataset.exTab === exploreTab));
@@ -440,13 +510,66 @@
     });
   });
 
+  // --- Hero 4-Base Scene Switcher ---
+  const heroScenes = {
+    all: { img: "assets/scene-0.jpg", title: "From green Ubud mornings to turquoise Gili & Lombok days.", desc: "Five nights inland in Ubud, five nights on Gili Trawangan, five slower nights on Gili Air, and three nights in Kuta Lombok with East and West coast beach loops." },
+    ubud: { img: "assets/scene-1.jpg", title: "Ubud · Artini 2 Cottage (25–30 Jan)", desc: "Five inland nights on Jl. Hanoman. Rice-field walks at dawn, Seniman specialty coffee, ARMA Museum on rainy afternoons, and Casa Luna cooking." },
+    gilit: { img: "assets/scene-2.jpg", title: "Gili Trawangan · Manta Dive Resort (30 Jan–4 Feb)", desc: "Five nights on the east strip. Reef dives and Biorock coral snorkels, sunset cycling, Pasar Seni night market, and an optional Gili Meno hop." },
+    giliair: { img: "assets/scene-3.jpg", title: "Gili Air · Mowie's Deluxe Studio (4–9 Feb)", desc: "Five slower southwest beachfront nights (Fully Paid). Gili Coffee Roasters, Pituq art workshops, and Chinese New Year weekend." },
+    kuta: { img: "assets/scene-4.jpg", title: "Kuta Lombok · Oasis Dune Villas (9–12 Feb)", desc: "Three nights in a 90 m² villa (50% deposit paid). 07:00 NOHI breakfasts, East & West coast beach loops, and Ramadan street-food evenings." }
+  };
+
+  document.querySelectorAll("#heroScenePills .scene-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const s = heroScenes[btn.dataset.scene] || heroScenes.all;
+      document.querySelectorAll("#heroScenePills .scene-pill").forEach(x => x.classList.toggle("active", x === btn));
+      document.getElementById("heroBgImg").src = s.img;
+      document.getElementById("heroTitle").textContent = s.title;
+      document.getElementById("heroDesc").textContent = s.desc;
+    });
+  });
+
+  function renderReadiness() {
+    const orgDone = D.organiseChecklist.filter(o => state.orgDone[o.id]).length;
+    const total = D.organiseChecklist.length;
+    const pct = Math.round(((4 + orgDone) / (4 + total)) * 100);
+    const circ = 2 * Math.PI * 22;
+    const offset = circ - (pct / 100) * circ;
+    document.getElementById("readinessBox").innerHTML = `
+      <svg width="56" height="56" viewBox="0 0 56 56" style="flex-shrink:0;">
+        <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5"/>
+        <circle cx="28" cy="28" r="22" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" transform="rotate(-90 28 28)"/>
+        <text x="28" y="32" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">${pct}%</text>
+      </svg>
+      <div>
+        <div style="font-size:0.78rem;font-weight:700;color:#5eead4;text-transform:uppercase;letter-spacing:0.05em;">Trip Readiness</div>
+        <div style="font-size:0.84rem;color:#e2ecef;">Stays 4/4 · Flights 3/3 · Prep ${orgDone}/${total}</div>
+      </div>
+    `;
+  }
+  renderReadiness();
+
+  // --- 19-Day Journey Scrubber ---
+  function renderJourneyRibbon() {
+    document.getElementById("journeyRibbon").innerHTML = D.days.map(d => `
+      <button type="button" class="ribbon-day" data-ribbon-day="${d.idx}">
+        <div class="r-bar ${d.base}"></div>
+        <span class="r-date">${d.label}</span>
+        <span class="r-tag">${d.tag}</span>
+      </button>
+    `).join("");
+    document.querySelectorAll("[data-ribbon-day]").forEach(b => {
+      b.addEventListener("click", () => openDayDrawer(Number(b.dataset.ribbonDay)));
+    });
+  }
+  renderJourneyRibbon();
+
   // --- Live Clocks & Countdown ---
   function updateClocks() {
     const now = new Date();
     const fmt = (tz) => new Intl.DateTimeFormat("en-AU", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
     document.querySelector("#clockCairns strong").textContent = fmt("Australia/Brisbane");
     document.querySelector("#clockBali strong").textContent = fmt("Asia/Makassar");
-
     const dep = new Date(D.meta.departureISO);
     const diffDays = Math.ceil((dep - now) / 86400000);
     const cdEl = document.querySelector("#countdownPill strong");
@@ -457,83 +580,258 @@
   updateClocks();
   setInterval(updateClocks, 15000);
 
-  // --- Interactive SVG Route Map ---
+  // --- Interactive Leaflet Archipelago Map ---
+  let atlasMap = null;
+  let voyagerLayer = null;
+  let satelliteLayer = null;
+  let isSatellite = false;
+  let layerGroups = { route: null, stays: null, acts: null, loops: null };
   let activeNodeId = "ubud";
-  function renderMap() {
-    const layer = document.getElementById("mapNodesLayer");
-    layer.innerHTML = "";
-    D.routeNodes.forEach(n => {
-      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      g.setAttribute("class", `map-node ${n.id === activeNodeId ? "active" : ""}`);
-      const color = n.type === "base" ? "#2dd4bf" : n.type === "airport" ? "#fb923c" : "#facc15";
-      g.innerHTML = `
-        <circle class="node-ring" cx="${n.x}" cy="${n.y}" r="3.6" fill="none" stroke="${color}" stroke-width="0.4" opacity="${n.id === activeNodeId ? 1 : 0}" />
-        <circle class="node-dot" cx="${n.x}" cy="${n.y}" r="2.1" fill="${color}" stroke="#09171c" stroke-width="0.5" />
-        <text x="${n.x}" y="${n.y - 3.6}" text-anchor="middle" fill="#f8fafc" font-size="2.6" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">${n.label}</text>
-      `;
-      g.addEventListener("click", () => {
-        activeNodeId = n.id;
-        renderMap();
-      });
-      layer.appendChild(g);
-    });
 
-    const node = D.routeNodes.find(x => x.id === activeNodeId) || D.routeNodes[0];
+  function updateInspector(item) {
     const insp = document.getElementById("mapInspector");
-    const stay = node.baseId ? D.stays.find(s => s.id === node.baseId) : null;
+    const badgeCls = item.baseId ? `badge-${item.baseId}` : "badge-neutral";
     insp.innerHTML = `
       <div>
-        <span class="badge ${node.baseId ? `badge-${node.baseId}` : "badge-neutral"}">${node.dates}</span>
-        <h3>${node.label}</h3>
-        <p style="font-size:0.9rem;color:var(--ink-muted);margin:0 0 12px;">${node.summary}</p>
-        ${stay ? `<div style="font-size:0.84rem;background:#fff;padding:12px;border-radius:10px;border:1px solid var(--border);">
-          <strong>${stay.name}</strong><br/>
-          <span style="color:var(--ink-muted);">${stay.status} · ${stay.price}</span>
-        </div>` : ""}
+        <span class="badge ${badgeCls}">${item.badge || item.dates || "Waypoint"}</span>
+        <h3>${item.title || item.label}</h3>
+        <p style="font-size:0.88rem;color:var(--ink-muted);margin:0 0 12px;">${item.summary || item.note || ""}</p>
+        ${item.extra ? `<div style="font-size:0.83rem;background:#fff;padding:12px;border-radius:10px;border:1px solid var(--border);">${item.extra}</div>` : ""}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${stay ? `<button type="button" class="btn-primary" onclick="document.querySelector('[data-view=stays]').click()">View Stay Details</button>` : ""}
-        <button type="button" class="btn-outline" onclick="document.querySelector('[data-view=itinerary]').click()">Open Itinerary</button>
+        ${item.gmaps ? `<a href="${item.gmaps}" target="_blank" rel="noopener" class="btn-primary">Google Maps ↗</a>` : ""}
+        ${item.amaps ? `<a href="${item.amaps}" target="_blank" rel="noopener" class="btn-outline">Apple Maps ↗</a>` : ""}
+        <button type="button" class="btn-outline" id="inspToItinBtn">Open Itinerary</button>
       </div>
     `;
+    document.getElementById("inspToItinBtn")?.addEventListener("click", () => switchView("itinerary"));
   }
-  renderMap();
 
-  // --- Live Weather (Open-Meteo) ---
+  function makePinIcon(color, text, size = 26) {
+    return L.divIcon({
+      className: "",
+      html: `<div class="custom-pin" style="width:${size}px;height:${size}px;background:${color};">${text}</div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2]
+    });
+  }
+
+  function initAtlasMap() {
+    const el = document.getElementById("atlasLeafletMap");
+    if (typeof L === "undefined") {
+      el.innerHTML = `<div style="padding:28px;color:#fff;">Interactive map requires network access. Use the Stays & Explore tabs for direct Google/Apple Maps pins.</div>`;
+      return;
+    }
+
+    atlasMap = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([-8.55, 115.8], 9);
+
+    voyagerLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+      maxZoom: 19
+    }).addTo(atlasMap);
+
+    satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "&copy; Esri",
+      maxZoom: 19
+    });
+
+    layerGroups.route = L.layerGroup().addTo(atlasMap);
+    layerGroups.stays = L.layerGroup().addTo(atlasMap);
+    layerGroups.acts = L.layerGroup().addTo(atlasMap);
+    layerGroups.loops = L.layerGroup();
+
+    const routeIds = ["dps", "ubud", "padangbai", "gilit", "gilimeno", "giliair", "bangsal", "kuta", "lop", "dps"];
+    const polyPts = routeIds.map(id => EX.nodeCoords[id]).filter(Boolean);
+    L.polyline(polyPts, { color: "#007b8c", weight: 3, dashArray: "6 6", opacity: 0.85 }).addTo(layerGroups.route);
+
+    D.routeNodes.filter(n => n.id !== "cns").forEach(n => {
+      const coords = EX.nodeCoords[n.id];
+      if (!coords) return;
+      const color = n.type === "base" ? "#156144" : n.type === "airport" ? "#c94228" : "#007b8c";
+      const label = n.type === "base" ? "★" : n.type === "airport" ? "✈" : "⚓";
+      const stay = n.baseId ? D.stays.find(s => s.id === n.baseId) : null;
+      const marker = L.marker(coords, { icon: makePinIcon(color, label, 28) }).addTo(layerGroups.stays);
+      marker.bindTooltip(n.label, { direction: "top", offset: [0, -10] });
+      marker.on("click", () => {
+        updateInspector({
+          title: n.label,
+          badge: n.dates,
+          baseId: n.baseId,
+          summary: n.summary,
+          extra: stay ? `<strong>${stay.name}</strong><br/>${stay.status} · ${stay.price}` : "",
+          gmaps: stay ? stay.mapUrl : `https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`,
+          amaps: `https://maps.apple.com/?q=${coords[0]},${coords[1]}`
+        });
+      });
+    });
+
+    const actColors = { ubud: "#156144", gilit: "#007b8c", giliair: "#c26208", kuta: "#c94228" };
+    Object.entries(D.topActivities).forEach(([baseId, list]) => {
+      list.forEach((act, idx) => {
+        const [lat, lng] = act.coords.split(",").map(Number);
+        if (!lat || !lng) return;
+        const m = L.marker([lat, lng], { icon: makePinIcon(actColors[baseId], idx + 1, 22) }).addTo(layerGroups.acts);
+        m.bindTooltip(`${act.name} (${baseId.toUpperCase()})`);
+        m.on("click", () => {
+          updateInspector({
+            title: act.name,
+            badge: `${baseId.toUpperCase()} · Top #${idx + 1}`,
+            baseId,
+            summary: act.note,
+            gmaps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.coords)}`,
+            amaps: `https://maps.apple.com/?q=${encodeURIComponent(act.coords)}`
+          });
+        });
+      });
+    });
+
+    const eastPts = D.kutaLoops.east.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
+    const westPts = D.kutaLoops.west.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
+    if (eastPts.length) L.polyline(eastPts, { color: "#156144", weight: 3.5 }).addTo(layerGroups.loops);
+    if (westPts.length) L.polyline(westPts, { color: "#c94228", weight: 3.5 }).addTo(layerGroups.loops);
+
+    const ubudNode = D.routeNodes.find(n => n.id === "ubud");
+    const ubudStay = D.stays.find(s => s.id === "ubud");
+    updateInspector({
+      title: ubudNode.label,
+      badge: ubudNode.dates,
+      baseId: "ubud",
+      summary: ubudNode.summary,
+      extra: `<strong>${ubudStay.name}</strong><br/>${ubudStay.status} · ${ubudStay.price}`,
+      gmaps: ubudStay.mapUrl,
+      amaps: `https://maps.apple.com/?q=${encodeURIComponent(ubudStay.coords)}`
+    });
+  }
+  initAtlasMap();
+
+  document.querySelectorAll("#mapFocusPills .pill-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#mapFocusPills .pill-btn").forEach(x => x.classList.toggle("active", x === btn));
+      const f = btn.dataset.focus;
+      if (!atlasMap) return;
+      if (f === "all") {
+        atlasMap.flyTo([-8.55, 115.8], 9, { duration: 0.9 });
+      } else if (EX.nodeCoords[f]) {
+        const z = f === "kuta" ? 12 : 14;
+        atlasMap.flyTo(EX.nodeCoords[f], z, { duration: 0.9 });
+        const node = D.routeNodes.find(n => n.id === f);
+        const stay = node?.baseId ? D.stays.find(s => s.id === node.baseId) : null;
+        if (node) {
+          updateInspector({
+            title: node.label,
+            badge: node.dates,
+            baseId: node.baseId,
+            summary: node.summary,
+            extra: stay ? `<strong>${stay.name}</strong><br/>${stay.status}` : "",
+            gmaps: stay ? stay.mapUrl : `https://www.google.com/maps/search/?api=1&query=${EX.nodeCoords[f].join(",")}`,
+            amaps: `https://maps.apple.com/?q=${EX.nodeCoords[f].join(",")}`
+          });
+        }
+      }
+    });
+  });
+
+  document.getElementById("layerToggleStays").addEventListener("click", function () {
+    this.classList.toggle("active");
+    if (!atlasMap) return;
+    if (this.classList.contains("active")) layerGroups.stays.addTo(atlasMap);
+    else atlasMap.removeLayer(layerGroups.stays);
+  });
+  document.getElementById("layerToggleActs").addEventListener("click", function () {
+    this.classList.toggle("active");
+    if (!atlasMap) return;
+    if (this.classList.contains("active")) layerGroups.acts.addTo(atlasMap);
+    else atlasMap.removeLayer(layerGroups.acts);
+  });
+  document.getElementById("layerToggleLoops").addEventListener("click", function () {
+    this.classList.toggle("active");
+    if (!atlasMap) return;
+    if (this.classList.contains("active")) {
+      layerGroups.loops.addTo(atlasMap);
+      atlasMap.flyTo([-8.895, 116.25], 12, { duration: 0.9 });
+    } else atlasMap.removeLayer(layerGroups.loops);
+  });
+  document.getElementById("toggleSatelliteBtn").addEventListener("click", function () {
+    if (!atlasMap) return;
+    isSatellite = !isSatellite;
+    this.classList.toggle("active", isSatellite);
+    if (isSatellite) { atlasMap.removeLayer(voyagerLayer); satelliteLayer.addTo(atlasMap); }
+    else { atlasMap.removeLayer(satelliteLayer); voyagerLayer.addTo(atlasMap); }
+  });
+
+  let flyTimer = null;
+  document.getElementById("playFlyoverBtn").addEventListener("click", function () {
+    if (!atlasMap) return;
+    if (flyTimer) {
+      clearInterval(flyTimer);
+      flyTimer = null;
+      this.textContent = "▶ Play 19-Day Flyover";
+      return;
+    }
+    const stops = ["dps", "ubud", "padangbai", "gilit", "gilimeno", "giliair", "bangsal", "kuta", "lop"];
+    let step = 0;
+    this.textContent = "■ Stop Flyover";
+    const runStep = () => {
+      const id = stops[step];
+      const node = D.routeNodes.find(n => n.id === id);
+      const coords = EX.nodeCoords[id];
+      if (node && coords) {
+        atlasMap.flyTo(coords, node.type === "base" ? 13 : 11, { duration: 1.1 });
+        updateInspector({
+          title: `Stop ${step + 1}/${stops.length}: ${node.label}`,
+          badge: node.dates,
+          baseId: node.baseId,
+          summary: node.summary
+        });
+      }
+      step++;
+      if (step >= stops.length) {
+        clearInterval(flyTimer);
+        flyTimer = null;
+        document.getElementById("playFlyoverBtn").textContent = "▶ Play 19-Day Flyover";
+      }
+    };
+    runStep();
+    flyTimer = setInterval(runStep, 2600);
+  });
+
+  // --- Live Weather & 7-Day Sparkline Cards ---
   async function loadWeather() {
     const strip = document.getElementById("weatherStrip");
-    strip.innerHTML = Object.values(D.meta.weatherCoords).map(c => `
-      <div class="weather-card">
-        <div><strong style="font-size:0.92rem;">${c.name}</strong><div style="font-size:0.78rem;color:var(--ink-muted);">Loading...</div></div>
-        <span style="font-family:var(--font-mono);font-weight:700;">--°C</span>
-      </div>
-    `).join("");
-
     const entries = Object.entries(D.meta.weatherCoords);
     const cards = await Promise.all(entries.map(async ([key, c]) => {
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}&current=temperature_2m,precipitation_probability,weather_code&timezone=Asia%2FMakassar`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}&current=temperature_2m,precipitation_probability&daily=temperature_2m_max,precipitation_probability_max&forecast_days=7&timezone=Asia%2FMakassar`;
         const res = await fetch(url);
         const data = await res.json();
         const temp = Math.round(data.current?.temperature_2m ?? 29);
         const rain = data.current?.precipitation_probability ?? 40;
+        const dailyRain = data.daily?.precipitation_probability_max || [40, 50, 35, 60, 45, 30, 50];
+        const bars = dailyRain.map(r => `<div title="${r}% rain" style="flex:1;height:${Math.max(18, r)}%;background:var(--${key});border-radius:3px;opacity:0.78;"></div>`).join("");
         return `
           <div class="weather-card">
-            <div>
-              <span class="badge badge-${key}">${c.name}</span>
-              <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:4px;">Current · Rain chance ~${rain}%</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span class="badge badge-${key}">${c.name}</span>
+                <div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Now · Rain chance ~${rain}%</div>
+              </div>
+              <div class="mono" style="font-size:1.35rem;font-weight:700;">${temp}°C</div>
             </div>
-            <div style="font-family:var(--font-mono);font-size:1.25rem;font-weight:700;">${temp}°C</div>
+            <div style="height:34px;display:flex;align-items:flex-end;gap:4px;padding-top:4px;border-top:1px solid var(--border);">${bars}</div>
+            <div style="font-size:0.7rem;color:var(--ink-muted);">7-day rain probability bars</div>
           </div>
         `;
       } catch {
         return `
           <div class="weather-card">
-            <div>
-              <span class="badge badge-${key}">${c.name}</span>
-              <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:4px;">Jan–Feb typical: 27–31°C · showers</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span class="badge badge-${key}">${c.name}</span>
+                <div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Jan–Feb typical: 27–31°C</div>
+              </div>
+              <div class="mono" style="font-size:1.15rem;font-weight:700;">~29°C</div>
             </div>
-            <div style="font-family:var(--font-mono);font-size:1.1rem;font-weight:700;">~29°C</div>
+            <div style="font-size:0.72rem;color:var(--ink-muted);">Wet-season tropical showers possible</div>
           </div>
         `;
       }
@@ -551,12 +849,12 @@
         <img src="${s.image}" alt="${s.name}" class="chapter-img" loading="lazy" />
         <div class="chapter-body">
           <div>
-            <span class="badge badge-${s.id}">${s.dates} · ${s.nights} nights</span>
-            <h3 style="font-family:var(--font-display);margin:8px 0 4px;font-size:1.15rem;">${s.name}</h3>
+            <span class="badge badge-${s.id}">${s.dates} · ${s.nights}n</span>
+            <h3 style="font-family:var(--font-display);margin:8px 0 4px;font-size:1.14rem;">${s.name}</h3>
             <p style="font-size:0.83rem;color:var(--ink-muted);margin:0;">${s.highlights}</p>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);">
-            <span style="font-size:0.76rem;font-weight:700;color:var(--ink-text);">${s.status}</span>
+            <span style="font-size:0.75rem;font-weight:700;">${s.status}</span>
             <button type="button" class="btn-outline" data-open-base="${s.id}">Explore →</button>
           </div>
         </div>
@@ -574,9 +872,16 @@
   }
   renderOverviewChapters();
 
-  // --- Itinerary & Day Dossier Drawer ---
+  // --- Itinerary, Rain-Day Mode & Audio Day Briefing ---
   let itinMode = "timeline";
   let itinBase = "all";
+  let rainMode = false;
+
+  document.getElementById("rainModeBtn").addEventListener("click", function () {
+    rainMode = !rainMode;
+    this.classList.toggle("active", rainMode);
+    renderItinerary();
+  });
 
   document.querySelectorAll("[data-itin-mode]").forEach(b => {
     b.addEventListener("click", () => {
@@ -601,6 +906,7 @@
     if (itinMode === "timeline") {
       container.innerHTML = `<div class="timeline-list">${days.map(d => {
         const hasNote = Boolean((state.dayNotes[d.idx] || "").trim());
+        const rb = EX.rainBackups[d.idx];
         return `
           <div class="day-row" data-day-idx="${d.idx}">
             <div class="day-date-box">
@@ -615,6 +921,7 @@
               </div>
               <strong style="font-size:1rem;">${d.title}</strong>
               <p style="margin:3px 0 0;font-size:0.85rem;color:var(--ink-muted);">${d.summary}</p>
+              ${rainMode && rb ? `<div class="rain-callout"><strong>☂ Wet-Season Backup:</strong> ${rb}</div>` : ""}
             </div>
             <span class="btn-outline">Open Dossier →</span>
           </div>
@@ -622,7 +929,6 @@
       }).join("")}</div>`;
     } else {
       const headers = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-      // 25 Jan 2027 is Monday, so 0 offset!
       container.innerHTML = `
         <div class="calendar-grid">
           ${headers.map(h => `<div class="cal-head">${h}</div>`).join("")}
@@ -632,19 +938,19 @@
               <div class="cal-cell" data-day-idx="${d.idx}" style="${dim}">
                 <div>
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <strong style="font-family:var(--font-mono);font-size:0.82rem;">${d.label}</strong>
+                    <strong class="mono" style="font-size:0.82rem;">${d.label}</strong>
                     <span class="badge badge-${d.base}" style="font-size:0.65rem;padding:2px 6px;">${d.tag}</span>
                   </div>
                   <div style="font-size:0.84rem;font-weight:700;line-height:1.25;margin-bottom:4px;">${d.title}</div>
-                  <div style="font-size:0.75rem;color:var(--ink-muted);">${d.summary.slice(0, 76)}…</div>
+                  <div style="font-size:0.75rem;color:var(--ink-muted);">${d.summary.slice(0, 74)}…</div>
                 </div>
-                <span style="font-size:0.72rem;color:var(--gilit);font-weight:600;">Tap for notes ↗</span>
+                <span style="font-size:0.72rem;color:var(--gilit);font-weight:600;">Tap for dossier ↗</span>
               </div>
             `;
           }).join("")}
           <div class="cal-cell" style="background:var(--surface-alt);">
             <div>
-              <strong style="font-family:var(--font-mono);font-size:0.82rem;">13 Feb</strong>
+              <strong class="mono" style="font-size:0.82rem;">13 Feb</strong>
               <div style="font-size:0.84rem;font-weight:700;margin-top:6px;">Home in Cairns</div>
               <p style="font-size:0.75rem;color:var(--ink-muted);margin:4px 0 0;">JQ91 arrives 05:45. Ensure travel insurance covers this day.</p>
             </div>
@@ -664,13 +970,15 @@
     const d = D.days.find(x => x.idx === idx);
     if (!d) return;
     document.getElementById("drawerMeta").textContent = `${d.dow} ${d.label} 2027 · Day ${d.idx + 1}`;
+    const rb = EX.rainBackups[d.idx] || "";
     const body = document.getElementById("drawerBody");
     body.innerHTML = `
       <div>
         <span class="badge badge-${d.base}">${d.base.toUpperCase()}</span>
         <span class="badge badge-neutral">${d.tag}</span>
         <h2 style="font-family:var(--font-display);margin:8px 0 6px;">${d.title}</h2>
-        <p style="color:var(--ink-muted);margin:0;">${d.summary}</p>
+        <p style="color:var(--ink-muted);margin:0 0 10px;">${d.summary}</p>
+        <button type="button" class="btn-outline" id="speakDayBtn">🔊 Listen to Day Briefing</button>
       </div>
       <div class="card">
         <div style="margin-bottom:10px;"><strong>Morning:</strong><br/><span style="font-size:0.88rem;color:var(--ink-muted);">${d.morning}</span></div>
@@ -680,11 +988,21 @@
       <div style="padding:12px 14px;background:var(--warn-soft);border-radius:12px;font-size:0.85rem;">
         <strong>Field Tip:</strong> ${d.tip}
       </div>
+      ${rb ? `<div class="rain-callout"><strong>☂ Wet-Season Backup:</strong> ${rb}</div>` : ""}
       <div>
         <label for="drawerNoteInput" style="font-weight:700;font-size:0.86rem;display:block;margin-bottom:6px;">Your Personal Notes / Booking Refs (Saved Locally)</label>
         <textarea id="drawerNoteInput" class="notes-box" placeholder="Add pickup times, driver WhatsApp, or plans for this day...">${state.dayNotes[d.idx] || ""}</textarea>
       </div>
     `;
+    document.getElementById("speakDayBtn").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const text = `Day ${d.idx + 1}, ${d.dow} ${d.label}. ${d.title}. Morning: ${d.morning}. Afternoon: ${d.afternoon}. Evening: ${d.evening}. Tip: ${d.tip}`;
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = "en-AU";
+      utt.rate = 1.0;
+      window.speechSynthesis.speak(utt);
+    });
     document.getElementById("drawerNoteInput").addEventListener("input", e => {
       state.dayNotes[d.idx] = e.target.value;
       saveState();
@@ -696,10 +1014,12 @@
   document.getElementById("closeDrawerBtn").addEventListener("click", () => drawer.classList.remove("open"));
   drawer.addEventListener("click", e => { if (e.target === drawer) drawer.classList.remove("open"); });
 
-  // --- Stays, Flights & Boats ---
+  // --- Stays, Flights Simulator & Boats ---
   function renderStays() {
     document.getElementById("staysGrid").innerHTML = D.stays.map(s => {
       const toneClass = s.statusTone === "paid" ? "badge-paid" : s.statusTone === "partial" ? "badge-partial" : "badge-paid";
+      const pct = s.statusTone === "paid" ? 100 : s.statusTone === "partial" ? 50 : 100;
+      const barCol = s.statusTone === "partial" ? "var(--warn)" : "var(--ubud)";
       return `
         <article class="card" style="display:flex;flex-direction:column;gap:12px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
@@ -714,6 +1034,7 @@
             <strong>${s.room}</strong><br/>
             <span>${s.price}</span><br/>
             <span style="color:var(--ink-muted);font-size:0.82rem;">${s.paymentNote}</span>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${barCol};"></div></div>
           </div>
           <div>
             <strong style="font-size:0.82rem;">Nearby Bank ATMs:</strong>
@@ -723,22 +1044,30 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
             <a href="${s.propertyUrl}" target="_blank" rel="noopener" class="btn-primary">Property Page ↗</a>
-            <a href="${s.mapUrl}" target="_blank" rel="noopener" class="btn-outline">Open Pin (${s.coords}) ↗</a>
+            <a href="${s.mapUrl}" target="_blank" rel="noopener" class="btn-outline">Maps Pin ↗</a>
+            <button type="button" class="btn-outline" data-focus-stay="${s.id}">Show on Atlas</button>
           </div>
         </article>
       `;
     }).join("");
+
+    document.querySelectorAll("[data-focus-stay]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        switchView("overview");
+        document.querySelector(`#mapFocusPills [data-focus="${btn.dataset.focusStay}"]`)?.click();
+      });
+    });
 
     document.getElementById("flightsGrid").innerHTML = D.flights.map(f => `
       <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="badge badge-paid">${f.status}</span>
-            <span style="font-family:var(--font-mono);font-weight:700;">${f.code}</span>
+            <span class="mono" style="font-weight:700;">${f.code}</span>
           </div>
           <h4 style="font-family:var(--font-display);font-size:1.15rem;margin:8px 0 2px;">${f.route}</h4>
           <div style="font-size:0.82rem;color:var(--ink-muted);margin-bottom:8px;">${f.date} · ${f.airline}</div>
-          <div style="font-family:var(--font-mono);font-size:0.86rem;background:var(--surface-alt);padding:8px 10px;border-radius:8px;">
+          <div class="mono" style="font-size:0.86rem;background:var(--surface-alt);padding:8px 10px;border-radius:8px;">
             ${f.departTime} → ${f.arriveTime} (${f.duration})
           </div>
           <p style="font-size:0.82rem;margin:8px 0 4px;"><strong>Baggage:</strong> ${f.baggage}</p>
@@ -750,13 +1079,36 @@
 
     document.getElementById("airportTimelineGrid").innerHTML = D.airportDayTimeline.map(step => `
       <div style="padding:12px;background:var(--surface-alt);border-radius:10px;">
-        <div style="font-family:var(--font-mono);font-weight:700;color:var(--kuta);font-size:0.85rem;">${step.time}</div>
+        <div class="mono" style="font-weight:700;color:var(--kuta);font-size:0.85rem;">${step.time}</div>
         <div style="font-weight:700;font-size:0.9rem;margin:3px 0;">${step.title}</div>
         <div style="font-size:0.8rem;color:var(--ink-muted);">${step.detail}</div>
       </div>
     `).join("");
   }
   renderStays();
+
+  // 12 Feb Delay Simulator
+  document.getElementById("simDelayRange").addEventListener("input", e => {
+    const delay = Number(e.target.value);
+    document.getElementById("simDelayVal").textContent = `${delay} min`;
+    const baseLandMins = 17 * 60 + 35 + delay;
+    const bagWalkMins = baseLandMins + 45;
+    const targetCheckIn = 20 * 60 + 10;
+    const buf = targetCheckIn - bagWalkMins;
+    const fmtM = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    document.getElementById("simResultText").textContent = `Est. DPS land ${fmtM(baseLandMins)} · Bags/Walk ~${fmtM(bagWalkMins)}`;
+    const badge = document.getElementById("simStatusBadge");
+    if (buf >= 90) {
+      badge.className = "badge badge-paid";
+      badge.textContent = `Safe · ${Math.floor(buf / 60)}h ${buf % 60}m before 20:10 check-in`;
+    } else if (buf >= 0) {
+      badge.className = "badge badge-partial";
+      badge.textContent = `Tight · Only ${buf}m before 20:10 check-in`;
+    } else {
+      badge.className = "badge badge-pending";
+      badge.textContent = `Critical · ${Math.abs(buf)}m past 20:10 target (check 22:10 bag-drop cutoff!)`;
+    }
+  });
 
   function renderBoats(sortBy = "dep") {
     document.getElementById("boatLeg1Sub").textContent = D.boats.leg1.subtitle;
@@ -765,18 +1117,21 @@
       if (sortBy === "aud") return (a.aud ?? 999) - (b.aud ?? 999);
       return a.dep.localeCompare(b.dep);
     });
-    document.getElementById("boatLeg1Table").innerHTML = rows.map(r => `
-      <tr>
-        <td><a href="${r.url}" target="_blank" rel="noopener"><strong>${r.operator}</strong> ↗</a></td>
-        <td>${r.vessel}</td>
-        <td style="font-family:var(--font-mono);">${r.dep}</td>
-        <td style="font-family:var(--font-mono);">${r.arr}</td>
-        <td>${r.dur}</td>
-        <td style="font-family:var(--font-mono);">${r.aud ? `$${r.aud.toFixed(2)}` : "—"}</td>
-        <td style="font-family:var(--font-mono);">${r.idr ? `Rp ${(r.idr/1000)}k` : "—"}</td>
-        <td style="font-size:0.8rem;color:var(--ink-muted);">${r.note}</td>
-      </tr>
-    `).join("");
+    document.getElementById("boatLeg1Table").innerHTML = rows.map(r => {
+      const isPick = r.note.includes("Planning target") || r.note.includes("Lowest AUD");
+      return `
+        <tr class="${isPick ? "pick-row" : ""}">
+          <td><a href="${r.url}" target="_blank" rel="noopener"><strong>${r.operator}</strong> ↗</a></td>
+          <td>${r.vessel}</td>
+          <td class="mono">${r.dep}</td>
+          <td class="mono">${r.arr}</td>
+          <td>${r.dur}</td>
+          <td class="mono">${r.aud ? `$${r.aud.toFixed(2)}` : "—"}</td>
+          <td class="mono">${r.idr ? `Rp ${(r.idr / 1000)}k` : "—"}</td>
+          <td style="font-size:0.8rem;color:var(--ink-muted);">${r.note}</td>
+        </tr>
+      `;
+    }).join("");
 
     document.getElementById("boatLegs23").innerHTML = `
       <article class="card">
@@ -805,8 +1160,11 @@
   renderBoats();
   document.getElementById("boatSortSelect").addEventListener("change", e => renderBoats(e.target.value));
 
-  // --- Explore, Loops & Gili Meno ---
+  // --- Explore: Kuta Loop Map, Gili Meno, Top-10 & 4K Cinema ---
   let exploreTab = "loops";
+  let loopMap = null;
+  let kutaWetMode = false;
+
   document.querySelectorAll("#exploreTabPills .pill-btn").forEach(b => {
     b.addEventListener("click", () => {
       exploreTab = b.dataset.exTab;
@@ -821,41 +1179,69 @@
       const { east, west, driverBudget } = D.kutaLoops;
       el.innerHTML = `
         <div class="card" style="margin-bottom:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
             <div>
               <h3 style="font-family:var(--font-display);margin:0 0 4px;">Private Driver Budget (10 &amp; 11 Feb)</h3>
-              <p style="margin:0;font-size:0.88rem;"><strong>Negotiation target:</strong> ${driverBudget.targetRange} · <strong>Provisional allowance:</strong> ${driverBudget.provisionalAllowance}</p>
+              <p style="margin:0;font-size:0.88rem;"><strong>Negotiation target:</strong> ${driverBudget.targetRange} · <strong>Allowance:</strong> ${driverBudget.provisionalAllowance}</p>
             </div>
-            <div style="font-size:0.8rem;color:var(--ink-muted);">
-              ${driverBudget.benchmarks.map(b => `<div><a href="${b.url}" target="_blank" rel="noopener">${b.name} ↗</a>: ${b.price} (${b.note})</div>`).join("")}
-            </div>
+            <button type="button" class="pill-btn ${kutaWetMode ? "active" : ""}" id="kutaWetBtn">☂ Wet-Weather Spur Warning</button>
           </div>
+          <div id="kutaLoopMapBox" style="height:310px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#0b232c;"></div>
         </div>
         <div class="grid-2">
-          ${[east, west].map(loop => `
+          ${[east, west].map((loop, li) => `
             <article class="card">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-                <span class="badge badge-kuta">${loop.window}</span>
+                <span class="badge ${li === 0 ? "badge-ubud" : "badge-kuta"}">${loop.window}</span>
                 <a href="${loop.routeUrl}" target="_blank" rel="noopener" class="btn-outline">Open Full Route Map ↗</a>
               </div>
               <h3 style="font-family:var(--font-display);margin:0 0 6px;">${loop.title}</h3>
               <p style="font-size:0.83rem;background:var(--surface-alt);padding:9px 12px;border-radius:10px;margin:0 0 12px;">${loop.breakfast}</p>
               <div style="display:flex;flex-direction:column;gap:10px;">
-                ${loop.stops.map(st => `
-                  <div style="border-left:3px solid var(--kuta);padding-left:12px;">
-                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
-                      <strong style="font-family:var(--font-mono);color:var(--kuta);">${st.time} · ${st.dur}</strong>
-                      <a href="${st.map}" target="_blank" rel="noopener">Pin ↗</a>
+                ${loop.stops.map(st => {
+                  const isWetSkip = kutaWetMode && (st.name.includes("Mawi") || st.name.includes("Gerupuk") || st.name.includes("Merese"));
+                  return `
+                    <div style="border-left:3px solid ${li === 0 ? "var(--ubud)" : "var(--kuta)"};padding-left:12px;${isWetSkip ? "background:var(--warn-soft);padding:8px 10px;border-radius:8px;" : ""}">
+                      <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                        <strong class="mono" style="color:${li === 0 ? "var(--ubud)" : "var(--kuta)"};">${st.time} · ${st.dur}</strong>
+                        <a href="${st.map}" target="_blank" rel="noopener">Pin ↗</a>
+                      </div>
+                      <div style="font-weight:700;font-size:0.95rem;">${st.name} ${isWetSkip ? '<span class="badge badge-pending">Rain Caution</span>' : ""}</div>
+                      <div style="font-size:0.82rem;color:var(--ink-muted);">${st.note}</div>
                     </div>
-                    <div style="font-weight:700;font-size:0.95rem;">${st.name}</div>
-                    <div style="font-size:0.82rem;color:var(--ink-muted);">${st.note}</div>
-                  </div>
-                `).join("")}
+                  `;
+                }).join("")}
               </div>
             </article>
           `).join("")}
         </div>
       `;
+
+      document.getElementById("kutaWetBtn").addEventListener("click", () => {
+        kutaWetMode = !kutaWetMode;
+        renderExplore();
+      });
+
+      if (typeof L !== "undefined") {
+        setTimeout(() => {
+          const box = document.getElementById("kutaLoopMapBox");
+          if (!box) return;
+          loopMap = L.map(box, { scrollWheelZoom: false }).setView([-8.895, 116.25], 12);
+          L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(loopMap);
+          const ePts = east.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
+          const wPts = west.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
+          L.polyline(ePts, { color: "#156144", weight: 4 }).addTo(loopMap);
+          L.polyline(wPts, { color: "#c94228", weight: 4 }).addTo(loopMap);
+          east.stops.forEach((s, i) => {
+            const c = EX.loopCoords[s.name];
+            if (c) L.marker(c, { icon: makePinIcon("#156144", `E${i + 1}`, 24) }).addTo(loopMap).bindPopup(`<strong>${s.name}</strong><br/>${s.time}`);
+          });
+          west.stops.forEach((s, i) => {
+            const c = EX.loopCoords[s.name];
+            if (c) L.marker(c, { icon: makePinIcon("#c94228", `W${i + 1}`, 24) }).addTo(loopMap).bindPopup(`<strong>${s.name}</strong><br/>${s.time}`);
+          });
+        }, 50);
+      }
     } else if (exploreTab === "meno") {
       const m = D.giliMeno;
       el.innerHTML = `
@@ -866,7 +1252,7 @@
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                   <span class="badge badge-gilit">#${l.rank} · ${l.tag}</span>
-                  <span style="font-family:var(--font-mono);font-size:0.78rem;font-weight:700;">${l.spend}</span>
+                  <span class="mono" style="font-size:0.78rem;font-weight:700;">${l.spend}</span>
                 </div>
                 <h4 style="font-family:var(--font-display);font-size:1.15rem;margin:8px 0 2px;">${l.name}</h4>
                 <div style="font-size:0.78rem;color:var(--ink-muted);margin-bottom:6px;">${l.coast} · ${l.ratings}</div>
@@ -900,7 +1286,7 @@
           </div>
         </div>
       `;
-    } else {
+    } else if (exploreTab === "top10") {
       const bases = [
         { id: "ubud", name: "Ubud · Top 10" },
         { id: "gilit", name: "Gili Trawangan · Top 10" },
@@ -923,6 +1309,35 @@
           </div>
         </article>
       `).join("")}</div>`;
+    } else {
+      el.innerHTML = `
+        <div class="grid-3">
+          ${EX.videos.map(v => `
+            <article class="video-card">
+              <div class="video-thumb-box" data-yt="${v.youtubeId}" data-vtitle="${v.title}">
+                <img src="https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg" alt="${v.title}" loading="lazy" />
+                <div class="video-play-btn">▶</div>
+              </div>
+              <div style="padding:15px;display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="badge badge-${v.base}">${v.base.toUpperCase()}</span>
+                  <span class="mono" style="font-size:0.74rem;color:var(--ink-muted);">${v.duration}</span>
+                </div>
+                <h4 style="font-family:var(--font-display);margin:4px 0 0;font-size:1.05rem;">${v.title}</h4>
+                <div style="font-size:0.78rem;color:var(--ink-muted);">${v.channel}</div>
+                <p style="font-size:0.82rem;margin:2px 0 0;">${v.note}</p>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `;
+      el.querySelectorAll("[data-yt]").forEach(box => {
+        box.addEventListener("click", () => {
+          document.getElementById("videoModalTitle").textContent = box.dataset.vtitle;
+          document.getElementById("videoFrameWrap").innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${box.dataset.yt}?autoplay=1" title="${box.dataset.vtitle}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+          document.getElementById("videoModal").classList.add("open");
+        });
+      });
     }
   }
   renderExplore();
@@ -930,6 +1345,7 @@
   // --- Food & Street Eats ---
   let foodDest = "all";
   let foodCat = "all";
+  let foodTier = "all";
   let foodQuery = "";
 
   document.querySelectorAll("#foodDestFilters .pill-btn").forEach(b => {
@@ -940,7 +1356,14 @@
     });
   });
   document.getElementById("foodCatSelect").addEventListener("change", e => { foodCat = e.target.value; renderFood(); });
+  document.getElementById("foodTierSelect").addEventListener("change", e => { foodTier = e.target.value; renderFood(); });
   document.getElementById("foodSearchInput").addEventListener("input", e => { foodQuery = e.target.value.toLowerCase(); renderFood(); });
+
+  function getTier(f) {
+    if (f.cat === "Special" || f.budget.includes("Splurge") || f.budget.includes("975k") || f.budget.includes("300k")) return "splurge";
+    if (f.budget.includes("25k") || f.budget.includes("30k") || f.budget.includes("35k") || f.budget.includes("40k")) return "budget";
+    return "mid";
+  }
 
   function renderFood() {
     document.getElementById("shortlistCount").textContent = state.shortlist.length;
@@ -948,6 +1371,7 @@
       if (foodDest === "shortlist") { if (!state.shortlist.includes(item.id)) return false; }
       else if (foodDest !== "all" && item.dest !== foodDest) return false;
       if (foodCat !== "all" && item.cat !== foodCat) return false;
+      if (foodTier !== "all" && getTier(item) !== foodTier) return false;
       if (foodQuery) {
         const hay = `${item.name} ${item.area} ${item.tryDish} ${item.why}`.toLowerCase();
         if (!hay.includes(foodQuery)) return false;
@@ -972,7 +1396,7 @@
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
                 <span class="badge badge-${f.dest === "gilimeno" ? "gilit" : f.dest}">${f.dest.toUpperCase()} · ${f.cat}</span>
-                <span style="font-family:var(--font-mono);font-size:0.75rem;font-weight:700;">${f.budget}</span>
+                <span class="mono" style="font-size:0.74rem;font-weight:700;">${f.budget}</span>
               </div>
               <h4 style="font-family:var(--font-display);font-size:1.1rem;margin:0 0 3px;">${f.name}</h4>
               <div style="font-size:0.78rem;color:var(--ink-muted);margin-bottom:6px;">${f.area}</div>
@@ -1018,14 +1442,55 @@
     alert(items.length ? `Copied ${items.length} shortlisted venues to clipboard!` : "Shortlist is empty — click '+ Shortlist' on any venue card first.");
   });
 
-  // --- Budget & Currency ---
-  const rate = D.meta.defaultAudToIdr;
+  // --- Budget, Live FX & SVG Donut ---
+  let fxRate = D.meta.defaultAudToIdr;
   const calcAud = document.getElementById("calcAud");
   const calcIdr = document.getElementById("calcIdr");
-  calcAud.addEventListener("input", () => { calcIdr.value = Math.round((Number(calcAud.value) || 0) * rate); });
-  calcIdr.addEventListener("input", () => { calcAud.value = ((Number(calcIdr.value) || 0) / rate).toFixed(2); });
+  calcAud.addEventListener("input", () => { calcIdr.value = Math.round((Number(calcAud.value) || 0) * fxRate); });
+  calcIdr.addEventListener("input", () => { calcAud.value = ((Number(calcIdr.value) || 0) / fxRate).toFixed(2); });
+
+  fetch("https://open.er-api.com/v6/latest/AUD")
+    .then(r => r.json())
+    .then(data => {
+      if (data?.rates?.IDR) {
+        fxRate = Math.round(data.rates.IDR);
+        document.getElementById("rateDisplay").textContent = fxRate.toLocaleString();
+        document.getElementById("fxRateNote").innerHTML = `Live rate: 1 AUD ≈ <strong>${fxRate.toLocaleString()}</strong> IDR`;
+        calcIdr.value = Math.round((Number(calcAud.value) || 0) * fxRate);
+      }
+    })
+    .catch(() => {
+      document.getElementById("fxRateNote").innerHTML = `Reference rate: 1 AUD ≈ <strong>${fxRate.toLocaleString()}</strong> IDR`;
+    });
 
   function renderBudget() {
+    let paidAud = 0, dueAud = 0, estAud = 0;
+    D.budgetPresets.forEach(b => {
+      if (b.status === "Paid" || b.status === "Confirmed") paidAud += b.aud;
+      else if (b.status === "To Pay" || b.status.includes("Scheduled")) dueAud += b.aud;
+      else estAud += b.aud;
+    });
+    state.customExpenses.forEach(ex => { estAud += Number(ex.aud || 0); });
+    const grandTotal = Math.max(1, paidAud + dueAud + estAud);
+    const paidPct = Math.round((paidAud / grandTotal) * 100);
+    const duePct = Math.round((dueAud / grandTotal) * 100);
+
+    document.getElementById("budgetSummaryCard").innerHTML = `
+      <h3 style="margin:0 0 10px;font-family:var(--font-display);">Budget Snapshot</h3>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <svg width="74" height="74" viewBox="0 0 36 36" style="flex-shrink:0;">
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--surface-alt)" stroke-width="4.2"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--ubud)" stroke-width="4.2" stroke-dasharray="${paidPct} ${100 - paidPct}" stroke-dashoffset="25"/>
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--kuta)" stroke-width="4.2" stroke-dasharray="${duePct} ${100 - duePct}" stroke-dashoffset="${25 - paidPct}"/>
+        </svg>
+        <div style="font-size:0.82rem;display:flex;flex-direction:column;gap:3px;">
+          <div><strong style="color:var(--ubud);">■ Paid:</strong> AUD $${paidAud.toLocaleString()}</div>
+          <div><strong style="color:var(--kuta);">■ Due / Scheduled:</strong> AUD $${dueAud.toLocaleString()}</div>
+          <div><strong style="color:var(--ink-muted);">■ Est. Boats/Drivers/Cash:</strong> AUD $${estAud.toLocaleString()}</div>
+        </div>
+      </div>
+    `;
+
     document.getElementById("budgetTableBody").innerHTML = D.budgetPresets.map(b => {
       const cls = b.status === "Paid" || b.status === "Confirmed" ? "badge-paid" : b.status === "To Pay" ? "badge-pending" : "badge-partial";
       return `
@@ -1033,8 +1498,8 @@
           <td><strong>${b.item}</strong></td>
           <td>${b.category}</td>
           <td><span class="badge ${cls}">${b.status}</span></td>
-          <td style="font-family:var(--font-mono);">${b.aud ? `$${b.aud}` : "—"}</td>
-          <td style="font-family:var(--font-mono);">${b.idr ? `Rp ${b.idr.toLocaleString()}` : "—"}</td>
+          <td class="mono">${b.aud ? `$${b.aud}` : "—"}</td>
+          <td class="mono">${b.idr ? `Rp ${b.idr.toLocaleString()}` : "—"}</td>
           <td style="font-size:0.8rem;color:var(--ink-muted);">${b.note}</td>
         </tr>
       `;
@@ -1091,12 +1556,14 @@
         state.orgDone[cb.dataset.orgId] = cb.checked;
         saveState();
         renderPrep();
+        renderReadiness();
       });
     });
 
-    const packDoneCount = D.packingList.filter(p => state.packDone[p.id]).length;
-    document.getElementById("packProgressBadge").textContent = `${packDoneCount} / ${D.packingList.length} packed`;
-    document.getElementById("packingList").innerHTML = D.packingList.map(p => {
+    const allPack = [...D.packingList, ...(state.customPacking || [])];
+    const packDoneCount = allPack.filter(p => state.packDone[p.id]).length;
+    document.getElementById("packProgressBadge").textContent = `${packDoneCount} / ${allPack.length} packed`;
+    document.getElementById("packingList").innerHTML = allPack.map(p => {
       const checked = Boolean(state.packDone[p.id]);
       return `
         <label class="check-item ${checked ? "done" : ""}">
@@ -1119,10 +1586,35 @@
   }
   renderPrep();
 
-  // --- Bahasa Audio Phrasebook ---
+  document.getElementById("customPackForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const text = document.getElementById("customPackInput").value.trim();
+    if (!text) return;
+    state.customPacking = state.customPacking || [];
+    state.customPacking.push({ id: `pk-custom-${Date.now()}`, cat: "Custom Item", text });
+    saveState();
+    e.target.reset();
+    renderPrep();
+  });
+
+  // --- Bahasa Audio & Flashcard Quiz ---
   let phraseCat = "all";
   let phraseQuery = "";
   let speechRate = 0.95;
+  let langMode = "list";
+  let quizIdx = 0;
+  let quizFlipped = false;
+  let quizScore = 0;
+
+  document.querySelectorAll("[data-lang-mode]").forEach(b => {
+    b.addEventListener("click", () => {
+      langMode = b.dataset.langMode;
+      document.querySelectorAll("[data-lang-mode]").forEach(x => x.classList.toggle("active", x === b));
+      document.getElementById("langListArea").style.display = langMode === "list" ? "block" : "none";
+      document.getElementById("langQuizArea").style.display = langMode === "quiz" ? "block" : "none";
+      if (langMode === "quiz") renderQuiz();
+    });
+  });
 
   document.querySelectorAll("[data-speed]").forEach(b => {
     b.addEventListener("click", () => {
@@ -1145,10 +1637,7 @@
   });
 
   function speakIndonesian(text) {
-    if (!("speechSynthesis" in window)) {
-      alert("Speech synthesis is not supported in this browser.");
-      return;
-    }
+    if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utt = new SpeechSynthesisUtterance(text);
     utt.lang = "id-ID";
@@ -1165,15 +1654,15 @@
       if (phraseQuery && !`${p.id} ${p.en} ${p.say}`.toLowerCase().includes(phraseQuery)) return false;
       return true;
     });
-    document.getElementById("phrasesGrid").innerHTML = items.map((p, i) => `
+    document.getElementById("phrasesGrid").innerHTML = items.map(p => `
       <div class="phrase-card">
         <div>
           <span class="badge badge-neutral" style="margin-bottom:4px;">${p.cat}</span>
           <div style="font-weight:700;font-size:1.05rem;">${p.id}</div>
           <div style="font-size:0.86rem;color:var(--ink-text);">${p.en}</div>
-          <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--ink-muted);margin-top:2px;">Say: ${p.say}</div>
+          <div class="mono" style="font-size:0.75rem;color:var(--ink-muted);margin-top:2px;">Say: ${p.say}</div>
         </div>
-        <button type="button" class="speak-btn" data-speak="${p.id.replace(/"/g, "&quot;")}" title="Listen in Indonesian" aria-label="Speak ${p.id}">🔊</button>
+        <button type="button" class="speak-btn" data-speak="${p.id.replace(/"/g, "&quot;")}" title="Listen in Indonesian">🔊</button>
       </div>
     `).join("");
 
@@ -1183,12 +1672,94 @@
   }
   renderPhrases();
 
-  // --- Emergency SOS & Lightbox ---
+  function renderQuiz() {
+    const p = D.phrases[quizIdx % D.phrases.length];
+    document.getElementById("langQuizArea").innerHTML = `
+      <div class="card" style="max-width:620px;margin:0 auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span class="badge badge-neutral">Card ${(quizIdx % D.phrases.length) + 1} / ${D.phrases.length}</span>
+          <span class="badge badge-paid">Mastered: ${quizScore}</span>
+        </div>
+        <div class="flashcard-box" id="flashcardBox">
+          <span class="badge badge-gilit">${p.cat}</span>
+          <div style="font-family:var(--font-display);font-size:1.7rem;">${quizFlipped ? p.id : p.en}</div>
+          ${quizFlipped ? `<div class="mono" style="color:#5eead4;font-size:0.9rem;">Say: ${p.say}</div>` : `<div style="font-size:0.85rem;color:#9eb5bc;">Tap card to reveal Indonesian</div>`}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
+          <button type="button" class="btn-outline" id="quizSpeakBtn">🔊 Hear Audio</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-outline" id="quizNextBtn">Practice Again →</button>
+            <button type="button" class="btn-primary" id="quizGotItBtn">Got It ✓</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("flashcardBox").addEventListener("click", () => { quizFlipped = !quizFlipped; renderQuiz(); });
+    document.getElementById("quizSpeakBtn").addEventListener("click", () => speakIndonesian(p.id));
+    document.getElementById("quizNextBtn").addEventListener("click", () => { quizIdx++; quizFlipped = false; renderQuiz(); });
+    document.getElementById("quizGotItBtn").addEventListener("click", () => { quizScore++; quizIdx++; quizFlipped = false; renderQuiz(); });
+  }
+
+  // --- Global Command Palette (⌘K) ---
+  const cmdModal = document.getElementById("cmdModal");
+  const cmdInput = document.getElementById("cmdInput");
+  function openCmd() {
+    cmdModal.classList.add("open");
+    cmdInput.value = "";
+    renderCmdResults("");
+    setTimeout(() => cmdInput.focus(), 40);
+  }
+  function renderCmdResults(q) {
+    const query = q.trim().toLowerCase();
+    const results = [];
+    D.days.forEach(d => {
+      if (!query || `${d.label} ${d.title} ${d.summary}`.toLowerCase().includes(query)) {
+        results.push({ type: "Day", title: `${d.label} — ${d.title}`, sub: d.base.toUpperCase(), action: () => { cmdModal.classList.remove("open"); openDayDrawer(d.idx); } });
+      }
+    });
+    D.food.forEach(f => {
+      if (!query || `${f.name} ${f.area} ${f.tryDish}`.toLowerCase().includes(query)) {
+        results.push({ type: "Food", title: f.name, sub: `${f.dest.toUpperCase()} · ${f.budget}`, action: () => { cmdModal.classList.remove("open"); switchView("food"); document.getElementById("foodSearchInput").value = f.name; foodQuery = f.name.toLowerCase(); renderFood(); } });
+      }
+    });
+    D.stays.forEach(s => {
+      if (!query || `${s.name} ${s.location}`.toLowerCase().includes(query)) {
+        results.push({ type: "Stay", title: s.name, sub: s.dates, action: () => { cmdModal.classList.remove("open"); switchView("stays"); } });
+      }
+    });
+    D.phrases.forEach(p => {
+      if (query && `${p.id} ${p.en}`.toLowerCase().includes(query)) {
+        results.push({ type: "Bahasa", title: `${p.id} — ${p.en}`, sub: p.say, action: () => { cmdModal.classList.remove("open"); switchView("language"); speakIndonesian(p.id); } });
+      }
+    });
+
+    document.getElementById("cmdResults").innerHTML = results.slice(0, 14).map((r, i) => `
+      <button type="button" class="cmd-item" data-cmd-idx="${i}">
+        <div><strong>${r.title}</strong><div style="font-size:0.78rem;color:var(--ink-muted);">${r.sub}</div></div>
+        <span class="badge badge-neutral">${r.type}</span>
+      </button>
+    `).join("") || `<div style="padding:12px;color:var(--ink-muted);">No matching items found.</div>`;
+
+    document.querySelectorAll("[data-cmd-idx]").forEach(btn => {
+      btn.addEventListener("click", () => results[Number(btn.dataset.cmdIdx)].action());
+    });
+  }
+
+  document.getElementById("openCmdBtn").addEventListener("click", openCmd);
+  document.getElementById("closeCmdBtn").addEventListener("click", () => cmdModal.classList.remove("open"));
+  cmdModal.addEventListener("click", e => { if (e.target === cmdModal) cmdModal.classList.remove("open"); });
+  cmdInput.addEventListener("input", e => renderCmdResults(e.target.value));
+  document.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmd(); }
+    if (e.key === "Escape") { cmdModal.classList.remove("open"); sosModal.classList.remove("open"); photoModal.classList.remove("open"); videoModal.classList.remove("open"); }
+  });
+
+  // --- Emergency SOS, Photo, Video & Print ---
   const sosModal = document.getElementById("sosModal");
   document.getElementById("sosGrid").innerHTML = D.emergency.map(e => `
     <div style="padding:12px;background:var(--surface-alt);border-radius:10px;">
       <div style="font-weight:700;font-size:0.9rem;">${e.label}</div>
-      <div style="font-family:var(--font-mono);font-size:1rem;font-weight:700;color:var(--danger);margin:3px 0;">${e.number}</div>
+      <div class="mono" style="font-size:1rem;font-weight:700;color:var(--danger);margin:3px 0;"><a href="tel:${e.number.replace(/[^+\d]/g, "")}" style="color:inherit;">${e.number}</a></div>
       <div style="font-size:0.78rem;color:var(--ink-muted);">${e.note}</div>
     </div>
   `).join("");
@@ -1200,7 +1771,13 @@
   document.getElementById("closePhotoBtn").addEventListener("click", () => photoModal.classList.remove("open"));
   photoModal.addEventListener("click", e => { if (e.target === photoModal) photoModal.classList.remove("open"); });
 
-  // --- Export Personal Backup ---
+  const videoModal = document.getElementById("videoModal");
+  const closeVideo = () => { videoModal.classList.remove("open"); document.getElementById("videoFrameWrap").innerHTML = ""; };
+  document.getElementById("closeVideoBtn").addEventListener("click", closeVideo);
+  videoModal.addEventListener("click", e => { if (e.target === videoModal) closeVideo(); });
+
+  document.getElementById("printSheetBtn").addEventListener("click", () => window.print());
+
   document.getElementById("exportBackupBtn").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), trip: D.meta.title, ...state }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
