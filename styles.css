@@ -426,3 +426,119 @@ textarea.notes-box { width: 100%; min-height: 105px; border: 1px solid var(--bor
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Visual Trip Flow */
+.flow-rail {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 12px;
+  scrollbar-width: thin;
+}
+.flow-node {
+  min-width: 196px;
+  flex: 0 0 196px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--gilit);
+  border-radius: 14px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.flow-node:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.flow-node.ok { border-top-color: var(--ubud); }
+.flow-node.warn { border-top-color: var(--giliair); }
+.flow-node.todo { border-top-color: var(--kuta); }
+.flow-arrow { display: grid; place-items: center; color: var(--ink-muted); font-family: var(--font-mono); font-size: 1.1rem; flex-shrink: 0; }
+
+/* Google Ecosystem Micro-Pills */
+.g-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  color: var(--ink-text);
+  border: 1px solid var(--border);
+  transition: background 140ms var(--ease);
+}
+.g-pill:hover { background: var(--gilit-soft); color: var(--gilit); text-decoration: none; }
+
+/* Floating Ask Gemini Concierge */
+.gemini-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 88;
+  background: linear-gradient(135deg, #071419, #0f3642);
+  color: #fff;
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 12px 30px rgba(7, 20, 25, 0.35);
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.gemini-fab:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(7, 20, 25, 0.42); }
+
+.gemini-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 78px;
+  width: min(420px, calc(100vw - 28px));
+  max-height: 72vh;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  z-index: 92;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gemini-panel.open { display: flex; }
+.gemini-head {
+  background: var(--ink-dark);
+  color: #fff;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.gemini-log {
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  background: var(--canvas);
+}
+.gemini-msg {
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  max-width: 92%;
+}
+.gemini-msg.bot { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; }
+.gemini-msg.user { background: var(--ink-dark); color: #fff; align-self: flex-end; }
+.gemini-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px; background: var(--surface); border-top: 1px solid var(--border); }
+.gemini-chip { font-size: 0.74rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); }
+.gemini-chip:hover { background: var(--gilit-soft); color: var(--gilit); }
+.gemini-form { display: flex; gap: 8px; padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--border); }
+
