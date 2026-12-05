@@ -1,11 +1,12 @@
 (() => {
   const D = window.TRIP_DATA;
   const EX = window.TRIP_EXTRAS || { nodeCoords: {}, loopCoords: {}, rainBackups: {}, videos: [] };
-  const STORAGE_KEY = "indo2027_gemini_state_v2";
+  const STORAGE_KEY = "indo2027_gemini_state_v3";
 
   const defaultState = {
     dayNotes: {},
     shortlist: [],
+    playSaved: [],
     orgDone: {},
     packDone: {},
     customPacking: [],
@@ -15,7 +16,7 @@
   let state = loadState();
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("indo2027_gemini_state_v1");
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("indo2027_gemini_state_v2") || localStorage.getItem("indo2027_gemini_state_v1");
       return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
     } catch {
       return { ...defaultState };
@@ -23,6 +24,10 @@
   }
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function gmapEmbedUrl(query, zoom = 14, satellite = false) {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=${satellite ? "k" : "m"}&z=${zoom}&ie=UTF8&iwloc=&output=embed`;
   }
 
   document.getElementById("appRoot").innerHTML = `
@@ -42,21 +47,22 @@
       </div>
       <div class="topbar-actions">
         <button type="button" class="btn-cmd" id="openCmdBtn">Search Atlas <span class="kbd-chip">⌘K</span></button>
-        <button type="button" class="btn-ghost-light" id="printSheetBtn" title="Print or Save Pocket PDF">Print Sheet</button>
+        <button type="button" class="btn-ghost-light" id="printSheetBtn">Print Sheet</button>
         <button type="button" class="btn-ghost-light" id="exportBackupBtn">Backup ↓</button>
         <button type="button" class="btn-sos" id="openSosBtn">Emergency SOS</button>
       </div>
     </div>
     <nav class="nav-strip" aria-label="Primary sections">
       <div class="nav-tabs" id="navTabs">
-        <button type="button" class="nav-tab active" data-view="overview">01 Atlas &amp; Overview</button>
-        <button type="button" class="nav-tab" data-view="itinerary">02 19-Day Itinerary</button>
-        <button type="button" class="nav-tab" data-view="stays">03 Stays, Flights &amp; Boats</button>
-        <button type="button" class="nav-tab" data-view="explore">04 Loops, Meno &amp; Cinema</button>
-        <button type="button" class="nav-tab" data-view="food">05 Food &amp; Street Eats</button>
-        <button type="button" class="nav-tab" data-view="budget">06 Budget &amp; FX</button>
-        <button type="button" class="nav-tab" data-view="prep">07 Prep, Visa &amp; Packing</button>
-        <button type="button" class="nav-tab" data-view="language">08 Bahasa Studio</button>
+        <button type="button" class="nav-tab active" data-view="overview">01 Atlas &amp; Google Maps</button>
+        <button type="button" class="nav-tab" data-view="play">02 Interactive Play Pages</button>
+        <button type="button" class="nav-tab" data-view="itinerary">03 19-Day Itinerary</button>
+        <button type="button" class="nav-tab" data-view="stays">04 Stays, Flights &amp; Boats</button>
+        <button type="button" class="nav-tab" data-view="explore">05 Kuta Loops &amp; Cinema</button>
+        <button type="button" class="nav-tab" data-view="food">06 Food &amp; Street Eats</button>
+        <button type="button" class="nav-tab" data-view="budget">07 Budget &amp; Live FX</button>
+        <button type="button" class="nav-tab" data-view="prep">08 Prep &amp; Packing</button>
+        <button type="button" class="nav-tab" data-view="language">09 Bahasa Studio</button>
       </div>
     </nav>
   </header>
@@ -88,9 +94,9 @@
         <div class="hero-right-col">
           <div class="readiness-box" id="readinessBox"></div>
           <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="quick-action-btn" data-jump="play"><span>Open Destination Play Pages (Maps + Picks)</span><span>→</span></button>
             <button type="button" class="quick-action-btn" data-jump="itinerary"><span>19-Day Itinerary &amp; Rain Backups</span><span>→</span></button>
             <button type="button" class="quick-action-btn" data-jump="stays"><span>12 Feb LOP → DPS → Cairns Simulator</span><span>→</span></button>
-            <button type="button" class="quick-action-btn" data-jump="explore" data-sub="loops"><span>Kuta East &amp; West Coast Loops</span><span>→</span></button>
             <button type="button" class="quick-action-btn" data-jump="explore" data-sub="cinema"><span>4K Destination Video Cinema</span><span>▶</span></button>
             <a href="${D.meta.driveFolderUrl}" target="_blank" rel="noopener" class="quick-action-btn"><span>Private Travel Docs (Google Drive)</span><span>↗</span></a>
           </div>
@@ -112,31 +118,36 @@
 
       <div class="sec-head">
         <div>
-          <h2>Interactive Archipelago &amp; Street Atlas</h2>
-          <p>Zoom down to street level across Bali, the Gilis, and South Lombok. Toggle satellite imagery, filter pins, or play the 19-day route flyover.</p>
+          <h2>Interactive Google Maps &amp; Archipelago Atlas</h2>
+          <p>Switch between live <strong>Google Maps</strong> (Street or Satellite) and the <strong>Multi-Pin Route Atlas</strong>, or play the 19-day flyover.</p>
         </div>
-        <button type="button" class="btn-primary" id="playFlyoverBtn">▶ Play 19-Day Flyover</button>
+        <div class="pill-group">
+          <button type="button" class="pill-btn active" id="atlasModeGoogle">Google Maps Live</button>
+          <button type="button" class="pill-btn" id="atlasModeLeaflet">Multi-Pin Route Map</button>
+          <button type="button" class="btn-primary" id="playFlyoverBtn">▶ Play 19-Day Flyover</button>
+        </div>
       </div>
+
       <div class="atlas-map-card">
         <div class="map-toolbar">
           <div class="pill-group" id="mapFocusPills">
-            <button type="button" class="pill-btn active" data-focus="all">Full Route</button>
-            <button type="button" class="pill-btn" data-focus="ubud">Ubud</button>
+            <button type="button" class="pill-btn active" data-focus="ubud">Ubud</button>
             <button type="button" class="pill-btn" data-focus="padangbai">Padang Bai</button>
-            <button type="button" class="pill-btn" data-focus="gilit">Gili T</button>
+            <button type="button" class="pill-btn" data-focus="gilit">Gili Trawangan</button>
             <button type="button" class="pill-btn" data-focus="gilimeno">Gili Meno</button>
             <button type="button" class="pill-btn" data-focus="giliair">Gili Air</button>
             <button type="button" class="pill-btn" data-focus="kuta">Kuta Lombok</button>
+            <button type="button" class="pill-btn" data-focus="all">Full Bali–Lombok</button>
           </div>
           <div class="pill-group">
-            <button type="button" class="pill-btn active" id="layerToggleStays">Stays</button>
-            <button type="button" class="pill-btn active" id="layerToggleActs">Top Activities</button>
-            <button type="button" class="pill-btn" id="layerToggleLoops">Kuta Loops</button>
             <button type="button" class="pill-btn" id="toggleSatelliteBtn">Satellite View</button>
           </div>
         </div>
         <div class="atlas-split">
-          <div id="atlasLeafletMap" class="leaflet-stage"></div>
+          <div class="map-stage">
+            <iframe id="atlasGoogleIframe" class="gmap-iframe" title="Interactive Google Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <div id="atlasLeafletMap" style="display:none;width:100%;height:440px;"></div>
+          </div>
           <div class="map-inspector" id="mapInspector"></div>
         </div>
       </div>
@@ -144,7 +155,7 @@
       <div class="sec-head">
         <div>
           <h2>Live Weather &amp; 7-Day Outlook · 4 Bases</h2>
-          <p>Current conditions and 7-day temperature + rain-chance sparklines via Open-Meteo.</p>
+          <p>Current conditions and 7-day rain-probability sparklines via Open-Meteo.</p>
         </div>
         <button type="button" class="btn-outline" id="refreshWeatherBtn">Refresh Weather ↻</button>
       </div>
@@ -152,11 +163,29 @@
 
       <div class="sec-head">
         <div>
-          <h2>Your Four Bases · 18 Nights</h2>
-          <p>Click any chapter to inspect its daily schedule, stays, or local food.</p>
+          <h2>Destination Play Pages · 18 Nights</h2>
+          <p>Jump straight into any island or town's interactive Play Page with live Google Maps, Top-10 pins, and curated picks.</p>
         </div>
       </div>
       <div class="grid-4" id="overviewChapters"></div>
+    </section>
+
+    <section id="view-play" class="view-panel">
+      <div class="sec-head">
+        <div>
+          <h2>Interactive Destination Play Pages</h2>
+          <p>Pick a destination for its dedicated interactive Google Map, pin directory, curated recommendations, 4K video, and local warnings.</p>
+        </div>
+        <span class="badge badge-paid" id="playSavedTotalBadge">0 Saved to My Plan</span>
+      </div>
+      <div class="play-dest-bar" id="playDestBar">
+        <button type="button" class="play-dest-btn active" data-play-dest="ubud">🌿 Ubud (25–30 Jan)</button>
+        <button type="button" class="play-dest-btn" data-play-dest="gilit">🐢 Gili Trawangan (30 Jan–4 Feb)</button>
+        <button type="button" class="play-dest-btn" data-play-dest="gilimeno">🗿 Gili Meno (Day Trip)</button>
+        <button type="button" class="play-dest-btn" data-play-dest="giliair">🌅 Gili Air (4–9 Feb)</button>
+        <button type="button" class="play-dest-btn" data-play-dest="kuta">🏄 Kuta Lombok (9–12 Feb)</button>
+      </div>
+      <div id="playPageContainer"></div>
     </section>
 
     <section id="view-itinerary" class="view-panel">
@@ -187,7 +216,7 @@
       <div class="sec-head">
         <div>
           <h2>Stays, Flights &amp; Boat Desk</h2>
-          <p>All four confirmed stays with payment progress, 12 Feb flight connection simulator, and 14 boat sailings.</p>
+          <p>All four confirmed stays with photography, payment progress, 12 Feb flight connection simulator, and 14 boat sailings.</p>
         </div>
       </div>
       <h3 style="font-family:var(--font-display);margin:8px 0 14px;">Confirmed Accommodation (4 Bases · 18 Nights)</h3>
@@ -202,7 +231,7 @@
             <h3 style="margin:0;font-family:var(--font-display);">12 Feb LOP → DPS → Cairns Delay Simulator</h3>
             <p style="margin:4px 0 0;font-size:0.86rem;color:var(--ink-muted);">Test how a delay on TransNusa 8B5257 (separate ticket) affects your 20:10 Jetstar JQ91 check-in buffer.</p>
           </div>
-          <span class="badge badge-paid" id="simStatusBadge">Safe · 2h 35m buffer before check-in</span>
+          <span class="badge badge-paid" id="simStatusBadge">Safe · 1h 50m before 20:10 check-in</span>
         </div>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;background:var(--surface-alt);padding:12px 16px;border-radius:12px;">
           <label for="simDelayRange" style="font-weight:700;font-size:0.85rem;">8B5257 Delay: <span id="simDelayVal" class="mono">0 min</span></label>
@@ -238,8 +267,8 @@
     <section id="view-explore" class="view-panel">
       <div class="sec-head">
         <div>
-          <h2>Kuta Coast Loops, Gili Meno &amp; 4K Video Cinema</h2>
-          <p>Interactive Lombok driving loop map, Gili Meno day-trip cost calculator, Top-10 pins, and curated 4K destination videos.</p>
+          <h2>Kuta Coast Loops &amp; 4K Video Cinema</h2>
+          <p>Interactive Lombok driving loop map, Gili Meno day trip, Top-10 pins, and curated 4K destination videos.</p>
         </div>
       </div>
       <div class="controls-bar">
@@ -510,7 +539,7 @@
     });
   });
 
-  // --- Hero 4-Base Scene Switcher ---
+  // --- Hero Scene Switcher ---
   const heroScenes = {
     all: { img: "assets/scene-0.jpg", title: "From green Ubud mornings to turquoise Gili & Lombok days.", desc: "Five nights inland in Ubud, five nights on Gili Trawangan, five slower nights on Gili Air, and three nights in Kuta Lombok with East and West coast beach loops." },
     ubud: { img: "assets/scene-1.jpg", title: "Ubud · Artini 2 Cottage (25–30 Jan)", desc: "Five inland nights on Jl. Hanoman. Rice-field walks at dawn, Seniman specialty coffee, ARMA Museum on rainy afternoons, and Casa Luna cooking." },
@@ -549,7 +578,6 @@
   }
   renderReadiness();
 
-  // --- 19-Day Journey Scrubber ---
   function renderJourneyRibbon() {
     document.getElementById("journeyRibbon").innerHTML = D.days.map(d => `
       <button type="button" class="ribbon-day" data-ribbon-day="${d.idx}">
@@ -564,7 +592,7 @@
   }
   renderJourneyRibbon();
 
-  // --- Live Clocks & Countdown ---
+  // --- Clocks ---
   function updateClocks() {
     const now = new Date();
     const fmt = (tz) => new Intl.DateTimeFormat("en-AU", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
@@ -580,13 +608,28 @@
   updateClocks();
   setInterval(updateClocks, 15000);
 
-  // --- Interactive Leaflet Archipelago Map ---
+  // --- Dual Google Maps + Leaflet Atlas ---
   let atlasMap = null;
   let voyagerLayer = null;
   let satelliteLayer = null;
   let isSatellite = false;
-  let layerGroups = { route: null, stays: null, acts: null, loops: null };
-  let activeNodeId = "ubud";
+  let atlasMode = "google";
+  let currentFocus = "ubud";
+
+  const focusQueries = {
+    ubud: { q: "Artini 2 Cottage Ubud, Bali", z: 15 },
+    padangbai: { q: "Padang Bai Harbour, Bali", z: 15 },
+    gilit: { q: "Manta Dive Gili Trawangan Resort", z: 15 },
+    gilimeno: { q: "Gili Meno, Lombok", z: 15 },
+    giliair: { q: "Mowie's Gili Air", z: 15 },
+    kuta: { q: "Oasis Dune Villas Kuta Lombok", z: 14 },
+    all: { q: "Bali and Lombok, Indonesia", z: 9 }
+  };
+
+  function updateAtlasGoogleMap() {
+    const cfg = focusQueries[currentFocus] || focusQueries.ubud;
+    document.getElementById("atlasGoogleIframe").src = gmapEmbedUrl(cfg.q, cfg.z, isSatellite);
+  }
 
   function updateInspector(item) {
     const insp = document.getElementById("mapInspector");
@@ -599,12 +642,16 @@
         ${item.extra ? `<div style="font-size:0.83rem;background:#fff;padding:12px;border-radius:10px;border:1px solid var(--border);">${item.extra}</div>` : ""}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${item.gmaps ? `<a href="${item.gmaps}" target="_blank" rel="noopener" class="btn-primary">Google Maps ↗</a>` : ""}
+        ${item.gmaps ? `<a href="${item.gmaps}" target="_blank" rel="noopener" class="btn-primary">Open Google Maps ↗</a>` : ""}
         ${item.amaps ? `<a href="${item.amaps}" target="_blank" rel="noopener" class="btn-outline">Apple Maps ↗</a>` : ""}
-        <button type="button" class="btn-outline" id="inspToItinBtn">Open Itinerary</button>
+        ${item.baseId ? `<button type="button" class="btn-outline" data-open-play="${item.baseId}">Open Play Page →</button>` : ""}
       </div>
     `;
-    document.getElementById("inspToItinBtn")?.addEventListener("click", () => switchView("itinerary"));
+    insp.querySelector("[data-open-play]")?.addEventListener("click", (e) => {
+      activePlayDest = e.target.dataset.openPlay;
+      switchView("play");
+      renderPlayPage();
+    });
   }
 
   function makePinIcon(color, text, size = 26) {
@@ -616,33 +663,15 @@
     });
   }
 
-  function initAtlasMap() {
+  function initLeafletAtlas() {
     const el = document.getElementById("atlasLeafletMap");
-    if (typeof L === "undefined") {
-      el.innerHTML = `<div style="padding:28px;color:#fff;">Interactive map requires network access. Use the Stays & Explore tabs for direct Google/Apple Maps pins.</div>`;
-      return;
-    }
-
+    if (typeof L === "undefined" || atlasMap) return;
     atlasMap = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([-8.55, 115.8], 9);
-
-    voyagerLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
-      maxZoom: 19
-    }).addTo(atlasMap);
-
-    satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "&copy; Esri",
-      maxZoom: 19
-    });
-
-    layerGroups.route = L.layerGroup().addTo(atlasMap);
-    layerGroups.stays = L.layerGroup().addTo(atlasMap);
-    layerGroups.acts = L.layerGroup().addTo(atlasMap);
-    layerGroups.loops = L.layerGroup();
+    voyagerLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(atlasMap);
+    satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
 
     const routeIds = ["dps", "ubud", "padangbai", "gilit", "gilimeno", "giliair", "bangsal", "kuta", "lop", "dps"];
-    const polyPts = routeIds.map(id => EX.nodeCoords[id]).filter(Boolean);
-    L.polyline(polyPts, { color: "#007b8c", weight: 3, dashArray: "6 6", opacity: 0.85 }).addTo(layerGroups.route);
+    L.polyline(routeIds.map(id => EX.nodeCoords[id]).filter(Boolean), { color: "#007b8c", weight: 3, dashArray: "6 6" }).addTo(atlasMap);
 
     D.routeNodes.filter(n => n.id !== "cns").forEach(n => {
       const coords = EX.nodeCoords[n.id];
@@ -650,140 +679,100 @@
       const color = n.type === "base" ? "#156144" : n.type === "airport" ? "#c94228" : "#007b8c";
       const label = n.type === "base" ? "★" : n.type === "airport" ? "✈" : "⚓";
       const stay = n.baseId ? D.stays.find(s => s.id === n.baseId) : null;
-      const marker = L.marker(coords, { icon: makePinIcon(color, label, 28) }).addTo(layerGroups.stays);
-      marker.bindTooltip(n.label, { direction: "top", offset: [0, -10] });
-      marker.on("click", () => {
+      const m = L.marker(coords, { icon: makePinIcon(color, label, 28) }).addTo(atlasMap);
+      m.bindTooltip(n.label, { direction: "top" });
+      m.on("click", () => {
         updateInspector({
           title: n.label,
           badge: n.dates,
           baseId: n.baseId,
           summary: n.summary,
           extra: stay ? `<strong>${stay.name}</strong><br/>${stay.status} · ${stay.price}` : "",
-          gmaps: stay ? stay.mapUrl : `https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`,
-          amaps: `https://maps.apple.com/?q=${coords[0]},${coords[1]}`
+          gmaps: stay ? stay.mapUrl : `https://www.google.com/maps/search/?api=1&query=${coords.join(",")}`,
+          amaps: `https://maps.apple.com/?q=${coords.join(",")}`
         });
       });
-    });
-
-    const actColors = { ubud: "#156144", gilit: "#007b8c", giliair: "#c26208", kuta: "#c94228" };
-    Object.entries(D.topActivities).forEach(([baseId, list]) => {
-      list.forEach((act, idx) => {
-        const [lat, lng] = act.coords.split(",").map(Number);
-        if (!lat || !lng) return;
-        const m = L.marker([lat, lng], { icon: makePinIcon(actColors[baseId], idx + 1, 22) }).addTo(layerGroups.acts);
-        m.bindTooltip(`${act.name} (${baseId.toUpperCase()})`);
-        m.on("click", () => {
-          updateInspector({
-            title: act.name,
-            badge: `${baseId.toUpperCase()} · Top #${idx + 1}`,
-            baseId,
-            summary: act.note,
-            gmaps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.coords)}`,
-            amaps: `https://maps.apple.com/?q=${encodeURIComponent(act.coords)}`
-          });
-        });
-      });
-    });
-
-    const eastPts = D.kutaLoops.east.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
-    const westPts = D.kutaLoops.west.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
-    if (eastPts.length) L.polyline(eastPts, { color: "#156144", weight: 3.5 }).addTo(layerGroups.loops);
-    if (westPts.length) L.polyline(westPts, { color: "#c94228", weight: 3.5 }).addTo(layerGroups.loops);
-
-    const ubudNode = D.routeNodes.find(n => n.id === "ubud");
-    const ubudStay = D.stays.find(s => s.id === "ubud");
-    updateInspector({
-      title: ubudNode.label,
-      badge: ubudNode.dates,
-      baseId: "ubud",
-      summary: ubudNode.summary,
-      extra: `<strong>${ubudStay.name}</strong><br/>${ubudStay.status} · ${ubudStay.price}`,
-      gmaps: ubudStay.mapUrl,
-      amaps: `https://maps.apple.com/?q=${encodeURIComponent(ubudStay.coords)}`
     });
   }
-  initAtlasMap();
+
+  function syncAtlasInspector(focusId) {
+    const node = D.routeNodes.find(n => n.id === focusId) || D.routeNodes.find(n => n.id === "ubud");
+    const stay = node?.baseId ? D.stays.find(s => s.id === node.baseId) : null;
+    const coords = EX.nodeCoords[node.id] || [-8.5153, 115.2636];
+    updateInspector({
+      title: focusId === "all" ? "Full Bali → Gilis → Lombok Route" : node.label,
+      badge: focusId === "all" ? "25 Jan – 12 Feb 2027" : node.dates,
+      baseId: node.baseId,
+      summary: focusId === "all" ? "Cairns → Denpasar → Ubud (5n) → Padang Bai → Gili T (5n) → Gili Air (5n) → Kuta Lombok (3n) → LOP → DPS → Cairns." : node.summary,
+      extra: stay ? `<strong>${stay.name}</strong><br/>${stay.status} · ${stay.price}` : "",
+      gmaps: stay ? stay.mapUrl : `https://www.google.com/maps/search/?api=1&query=${coords.join(",")}`,
+      amaps: `https://maps.apple.com/?q=${coords.join(",")}`
+    });
+  }
+
+  updateAtlasGoogleMap();
+  syncAtlasInspector("ubud");
+
+  document.getElementById("atlasModeGoogle").addEventListener("click", function () {
+    atlasMode = "google";
+    this.classList.add("active");
+    document.getElementById("atlasModeLeaflet").classList.remove("active");
+    document.getElementById("atlasGoogleIframe").style.display = "block";
+    document.getElementById("atlasLeafletMap").style.display = "none";
+  });
+
+  document.getElementById("atlasModeLeaflet").addEventListener("click", function () {
+    atlasMode = "leaflet";
+    this.classList.add("active");
+    document.getElementById("atlasModeGoogle").classList.remove("active");
+    document.getElementById("atlasGoogleIframe").style.display = "none";
+    document.getElementById("atlasLeafletMap").style.display = "block";
+    initLeafletAtlas();
+    setTimeout(() => atlasMap?.invalidateSize(), 100);
+  });
 
   document.querySelectorAll("#mapFocusPills .pill-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#mapFocusPills .pill-btn").forEach(x => x.classList.toggle("active", x === btn));
-      const f = btn.dataset.focus;
-      if (!atlasMap) return;
-      if (f === "all") {
+      currentFocus = btn.dataset.focus;
+      updateAtlasGoogleMap();
+      syncAtlasInspector(currentFocus);
+      if (atlasMap && EX.nodeCoords[currentFocus]) {
+        atlasMap.flyTo(EX.nodeCoords[currentFocus], currentFocus === "kuta" ? 12 : 14, { duration: 0.9 });
+      } else if (atlasMap && currentFocus === "all") {
         atlasMap.flyTo([-8.55, 115.8], 9, { duration: 0.9 });
-      } else if (EX.nodeCoords[f]) {
-        const z = f === "kuta" ? 12 : 14;
-        atlasMap.flyTo(EX.nodeCoords[f], z, { duration: 0.9 });
-        const node = D.routeNodes.find(n => n.id === f);
-        const stay = node?.baseId ? D.stays.find(s => s.id === node.baseId) : null;
-        if (node) {
-          updateInspector({
-            title: node.label,
-            badge: node.dates,
-            baseId: node.baseId,
-            summary: node.summary,
-            extra: stay ? `<strong>${stay.name}</strong><br/>${stay.status}` : "",
-            gmaps: stay ? stay.mapUrl : `https://www.google.com/maps/search/?api=1&query=${EX.nodeCoords[f].join(",")}`,
-            amaps: `https://maps.apple.com/?q=${EX.nodeCoords[f].join(",")}`
-          });
-        }
       }
     });
   });
 
-  document.getElementById("layerToggleStays").addEventListener("click", function () {
-    this.classList.toggle("active");
-    if (!atlasMap) return;
-    if (this.classList.contains("active")) layerGroups.stays.addTo(atlasMap);
-    else atlasMap.removeLayer(layerGroups.stays);
-  });
-  document.getElementById("layerToggleActs").addEventListener("click", function () {
-    this.classList.toggle("active");
-    if (!atlasMap) return;
-    if (this.classList.contains("active")) layerGroups.acts.addTo(atlasMap);
-    else atlasMap.removeLayer(layerGroups.acts);
-  });
-  document.getElementById("layerToggleLoops").addEventListener("click", function () {
-    this.classList.toggle("active");
-    if (!atlasMap) return;
-    if (this.classList.contains("active")) {
-      layerGroups.loops.addTo(atlasMap);
-      atlasMap.flyTo([-8.895, 116.25], 12, { duration: 0.9 });
-    } else atlasMap.removeLayer(layerGroups.loops);
-  });
   document.getElementById("toggleSatelliteBtn").addEventListener("click", function () {
-    if (!atlasMap) return;
     isSatellite = !isSatellite;
     this.classList.toggle("active", isSatellite);
-    if (isSatellite) { atlasMap.removeLayer(voyagerLayer); satelliteLayer.addTo(atlasMap); }
-    else { atlasMap.removeLayer(satelliteLayer); voyagerLayer.addTo(atlasMap); }
+    updateAtlasGoogleMap();
+    if (atlasMap) {
+      if (isSatellite) { atlasMap.removeLayer(voyagerLayer); satelliteLayer.addTo(atlasMap); }
+      else { atlasMap.removeLayer(satelliteLayer); voyagerLayer.addTo(atlasMap); }
+    }
   });
 
   let flyTimer = null;
   document.getElementById("playFlyoverBtn").addEventListener("click", function () {
-    if (!atlasMap) return;
     if (flyTimer) {
       clearInterval(flyTimer);
       flyTimer = null;
       this.textContent = "▶ Play 19-Day Flyover";
       return;
     }
-    const stops = ["dps", "ubud", "padangbai", "gilit", "gilimeno", "giliair", "bangsal", "kuta", "lop"];
+    const stops = ["ubud", "padangbai", "gilit", "gilimeno", "giliair", "kuta"];
     let step = 0;
     this.textContent = "■ Stop Flyover";
     const runStep = () => {
       const id = stops[step];
-      const node = D.routeNodes.find(n => n.id === id);
-      const coords = EX.nodeCoords[id];
-      if (node && coords) {
-        atlasMap.flyTo(coords, node.type === "base" ? 13 : 11, { duration: 1.1 });
-        updateInspector({
-          title: `Stop ${step + 1}/${stops.length}: ${node.label}`,
-          badge: node.dates,
-          baseId: node.baseId,
-          summary: node.summary
-        });
-      }
+      currentFocus = id;
+      document.querySelectorAll("#mapFocusPills .pill-btn").forEach(x => x.classList.toggle("active", x.dataset.focus === id));
+      updateAtlasGoogleMap();
+      syncAtlasInspector(id);
+      if (atlasMap && EX.nodeCoords[id]) atlasMap.flyTo(EX.nodeCoords[id], 13, { duration: 1.0 });
       step++;
       if (step >= stops.length) {
         clearInterval(flyTimer);
@@ -792,10 +781,10 @@
       }
     };
     runStep();
-    flyTimer = setInterval(runStep, 2600);
+    flyTimer = setInterval(runStep, 3000);
   });
 
-  // --- Live Weather & 7-Day Sparkline Cards ---
+  // --- Weather ---
   async function loadWeather() {
     const strip = document.getElementById("weatherStrip");
     const entries = Object.entries(D.meta.weatherCoords);
@@ -807,7 +796,7 @@
         const temp = Math.round(data.current?.temperature_2m ?? 29);
         const rain = data.current?.precipitation_probability ?? 40;
         const dailyRain = data.daily?.precipitation_probability_max || [40, 50, 35, 60, 45, 30, 50];
-        const bars = dailyRain.map(r => `<div title="${r}% rain" style="flex:1;height:${Math.max(18, r)}%;background:var(--${key});border-radius:3px;opacity:0.78;"></div>`).join("");
+        const bars = dailyRain.map(r => `<div title="${r}% rain" style="flex:1;height:${Math.max(18, r)}%;background:var(--${key});border-radius:3px;opacity:0.8;"></div>`).join("");
         return `
           <div class="weather-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -825,10 +814,7 @@
         return `
           <div class="weather-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <span class="badge badge-${key}">${c.name}</span>
-                <div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Jan–Feb typical: 27–31°C</div>
-              </div>
+              <div><span class="badge badge-${key}">${c.name}</span><div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Jan–Feb typical: 27–31°C</div></div>
               <div class="mono" style="font-size:1.15rem;font-weight:700;">~29°C</div>
             </div>
             <div style="font-size:0.72rem;color:var(--ink-muted);">Wet-season tropical showers possible</div>
@@ -841,7 +827,7 @@
   loadWeather();
   document.getElementById("refreshWeatherBtn").addEventListener("click", loadWeather);
 
-  // --- Overview Chapters ---
+  // --- Overview Chapters (Launch Play Pages!) ---
   function renderOverviewChapters() {
     const grid = document.getElementById("overviewChapters");
     grid.innerHTML = D.stays.map(s => `
@@ -855,24 +841,283 @@
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);">
             <span style="font-size:0.75rem;font-weight:700;">${s.status}</span>
-            <button type="button" class="btn-outline" data-open-base="${s.id}">Explore →</button>
+            <button type="button" class="btn-primary" data-launch-play="${s.id}" style="padding:6px 12px;font-size:0.76rem;">Play Page →</button>
           </div>
         </div>
       </article>
     `).join("");
 
-    grid.querySelectorAll("[data-open-base]").forEach(b => {
+    grid.querySelectorAll("[data-launch-play]").forEach(b => {
       b.addEventListener("click", () => {
-        itinBase = b.dataset.openBase;
-        document.querySelectorAll("#itinBaseFilters .pill-btn").forEach(p => p.classList.toggle("active", p.dataset.base === itinBase));
-        switchView("itinerary");
-        renderItinerary();
+        activePlayDest = b.dataset.launchPlay;
+        switchView("play");
+        renderPlayPage();
       });
     });
   }
   renderOverviewChapters();
 
-  // --- Itinerary, Rain-Day Mode & Audio Day Briefing ---
+  // --- 02 INTERACTIVE PLAY PAGES ---
+  let activePlayDest = "ubud";
+  let playSat = false;
+
+  const playMeta = {
+    ubud: {
+      title: "Ubud Playbook · Rice Terraces, Coffee & Craft",
+      dates: "25–30 Jan 2027 · 5 Nights",
+      img: "assets/scene-1.jpg",
+      badge: "badge-ubud",
+      vibe: "Base: Artini 2 Cottage (Jl. Hanoman). Early morning rice-field walks, world-class Indonesian filter coffee, ARMA Museum on rainy afternoons, and Ayung rafting or Gunung Kawi.",
+      tips: ["Confirm after-midnight check-in for 25 Jan JQ90 arrival.", "Withdraw IDR 3,000,000 island cash on Fri 29 Jan before Padang Bai boat.", "Keep ARMA Museum or Casa Luna cooking ready for wet-season showers."]
+    },
+    gilit: {
+      title: "Gili Trawangan Playbook · Reefs, Cycling & Sunsets",
+      dates: "30 Jan – 4 Feb 2027 · 5 Nights",
+      img: "assets/scene-2.jpg",
+      badge: "badge-gilit",
+      vibe: "Base: Manta Dive Resort (East Strip). Car-free island living, Biorock coral restoration snorkel, north-coast bicycle loop, west-coast Sunset Point, and Pasar Seni night market.",
+      tips: ["Wheel/carry luggage from harbour rather than using horse-drawn cidomos.", "Pack water shoes for low-tide coral entries and bike lights for after sunset.", "Agree total seafood price up front at Pasar Seni night market."]
+    },
+    gilimeno: {
+      title: "Gili Meno Playbook · Statues, Salt Lake & Beach Clubs",
+      dates: "Day Trip Window: 31 Jan – 3 Feb",
+      img: "assets/scene-2.jpg",
+      badge: "badge-gilit",
+      vibe: "Calm-day hop from Gili T (public slow hopper 09:30 → 15:50, ~IDR 80k return). Snorkel the 48 Nest underwater sculptures, walk the Salt Lake, and lounge at Le Pirate or Toofeys.",
+      tips: ["Take the 09:30 public slow hopper from Gili T and return at 15:50.", "View Nest sculptures from the surface with a guide; never touch coral or statues.", "Bring cash for beach clubs and harbour hoppers."]
+    },
+    giliair: {
+      title: "Gili Air Playbook · Slow Mornings & Village Lanes",
+      dates: "4–9 Feb 2027 · 5 Nights (Fully Paid)",
+      img: "assets/scene-3.jpg",
+      badge: "badge-giliair",
+      vibe: "Base: Mowie's Deluxe Studio (Southwest Coast). Unhurried village paths, Gili Coffee Roasters, Pituq creative workshops, Chinese New Year (6 Feb), and sunset drinks on the sand.",
+      tips: ["Wear a shirt when walking inland village lanes away from the beach.", "5–6 Feb is Indonesian Chinese New Year; reconfirm any bookings.", "Ramadan expected to begin ~8 Feb — check evening dining & boat hours."]
+    },
+    kuta: {
+      title: "Kuta Lombok Playbook · Coast Loops & Ramadan Eats",
+      dates: "9–12 Feb 2027 · 3 Nights (50% Deposit Paid)",
+      img: "assets/scene-4.jpg",
+      badge: "badge-kuta",
+      vibe: "Base: Oasis Dune Villas. 07:00 NOHI breakfasts, full-day private driver loops to Bukit Merese, Tanjung Aan & Selong Belanak, plus 17:00–19:00 Ramadan street-food stalls.",
+      tips: ["Confirm remaining IDR 2,175,000 balance due date with Oasis Dune Villas.", "Skip Mawi/Semeti spur roads after heavy rain (muddy/rutted).", "12 Feb target 14:00 pickup to LOP for TransNusa 8B5257 (separate ticket before JQ91)."]
+    }
+  };
+
+  function renderPlayPage() {
+    document.querySelectorAll("#playDestBar .play-dest-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.playDest === activePlayDest);
+    });
+    document.getElementById("playSavedTotalBadge").textContent = `${state.playSaved.length} Saved to My Plan`;
+
+    const m = playMeta[activePlayDest];
+    const stay = D.stays.find(s => s.id === activePlayDest);
+    const acts = activePlayDest === "gilimeno"
+      ? D.giliMeno.lounges.map(l => ({ id: `pm-${l.name}`, name: l.name, note: `${l.coast} · ${l.spend} · ${l.desc}`, query: `${l.name} Gili Meno`, gmaps: l.map, amaps: l.map, cat: "Beach Lounge" }))
+      : (D.topActivities[activePlayDest] || []).map((a, i) => ({ id: `pa-${activePlayDest}-${i}`, name: a.name, note: a.note, query: a.coords, gmaps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.coords)}`, amaps: `https://maps.apple.com/?q=${encodeURIComponent(a.coords)}`, cat: `Top #${i + 1} Play` }));
+    const foods = D.food.filter(f => f.dest === activePlayDest);
+    const videos = EX.videos.filter(v => v.base === activePlayDest || (activePlayDest === "gilimeno" && v.youtubeId === "BkzWRDvgzBk"));
+
+    const defaultMapQuery = stay ? stay.name : (activePlayDest === "gilimeno" ? "Gili Meno, Lombok" : activePlayDest);
+
+    const container = document.getElementById("playPageContainer");
+    container.innerHTML = `
+      <div class="play-hero">
+        <img src="${m.img}" alt="${m.title}" class="hero-bg" />
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <div>
+            <span class="badge ${m.badge}">${m.dates}</span>
+            <h1 class="hero-title" style="font-size:clamp(1.7rem,3vw,2.5rem);">${m.title}</h1>
+            <p class="hero-desc">${m.vibe}</p>
+          </div>
+          ${stay ? `<div class="hero-stats">
+            <div class="stat-chip"><span class="lbl">Your Stay</span><span class="val">${stay.name}</span></div>
+            <div class="stat-chip"><span class="lbl">Status</span><span class="val">${stay.status}</span></div>
+          </div>` : ""}
+        </div>
+        <div class="hero-right-col">
+          <div>
+            <div style="font-size:0.75rem;font-family:var(--font-mono);color:#5eead4;text-transform:uppercase;margin-bottom:8px;">Local Essentials</div>
+            <ul style="margin:0;padding-left:18px;font-size:0.84rem;color:#dce9ed;display:flex;flex-direction:column;gap:8px;">
+              ${m.tips.map(t => `<li>${t}</li>`).join("")}
+            </ul>
+          </div>
+          ${stay ? `<a href="${stay.propertyUrl}" target="_blank" rel="noopener" class="quick-action-btn"><span>Open Stay Booking Page</span><span>↗</span></a>` : ""}
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div>
+          <h3>Interactive Google Map &amp; Pin Explorer</h3>
+          <p>Tap any spot on the right to load it inside the live Google Map or open directions.</p>
+        </div>
+        <button type="button" class="pill-btn ${playSat ? "active" : ""}" id="playSatToggle">Satellite View</button>
+      </div>
+
+      <div class="play-map-grid">
+        <div class="map-stage">
+          <iframe id="playGoogleIframe" class="gmap-iframe" src="${gmapEmbedUrl(defaultMapQuery, 15, playSat)}" title="${m.title} Google Map" loading="lazy"></iframe>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <strong style="font-family:var(--font-display);font-size:1.1rem;">Tap Any Place to Focus Map</strong>
+          <div class="pin-list-scroll" id="playPinList">
+            ${stay ? `<button type="button" class="pin-item-btn active" data-pin-q="${stay.name}" data-pin-g="${stay.mapUrl}">
+              <div><span class="badge badge-paid">YOUR STAY</span><div style="font-weight:700;margin-top:3px;">${stay.name}</div><div style="font-size:0.78rem;color:var(--ink-muted);">${stay.address}</div></div>
+              <span style="font-size:0.8rem;">📍</span>
+            </button>` : ""}
+            ${acts.map(a => `<button type="button" class="pin-item-btn" data-pin-q="${a.name} ${activePlayDest}" data-pin-g="${a.gmaps}">
+              <div><span class="badge ${m.badge}">${a.cat}</span><div style="font-weight:700;margin-top:3px;">${a.name}</div><div style="font-size:0.78rem;color:var(--ink-muted);">${a.note}</div></div>
+              <span style="font-size:0.8rem;">📍</span>
+            </button>`).join("")}
+            ${(stay?.atms || []).map(atm => `<button type="button" class="pin-item-btn" data-pin-q="${atm.name}" data-pin-g="${atm.gmaps}">
+              <div><span class="badge badge-neutral">BANK ATM</span><div style="font-weight:700;margin-top:3px;">${atm.name}</div><div style="font-size:0.78rem;color:var(--ink-muted);">${atm.note}</div></div>
+              <span style="font-size:0.8rem;">🏧</span>
+            </button>`).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div>
+          <h3>Curated Recommendations · Play &amp; Experiences</h3>
+          <p>Save your top picks to your personal trip plan.</p>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:26px;">
+        ${acts.map(a => {
+          const isSaved = state.playSaved.includes(a.id);
+          return `
+            <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <span class="badge ${m.badge}">${a.cat}</span>
+                <h4 style="font-family:var(--font-display);font-size:1.1rem;margin:8px 0 4px;">${a.name}</h4>
+                <p style="font-size:0.84rem;color:var(--ink-muted);margin:0;">${a.note}</p>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
+                <div style="display:flex;gap:8px;font-size:0.78rem;">
+                  <a href="${a.gmaps}" target="_blank" rel="noopener">Google ↗</a>
+                  <a href="${a.amaps}" target="_blank" rel="noopener">Apple ↗</a>
+                </div>
+                <button type="button" class="shortlist-btn ${isSaved ? "saved" : ""}" data-save-play="${a.id}">${isSaved ? "In Plan ★" : "+ Save"}</button>
+              </div>
+            </article>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="sec-head">
+        <div>
+          <h3>Recommended Food, Coffee &amp; Street Eats Here</h3>
+          <p>Tap any photo to zoom or open on Google Maps.</p>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:26px;">
+        ${foods.slice(0, 6).map(f => {
+          const saved = state.shortlist.includes(f.id);
+          return `
+            <article class="food-card">
+              <div class="food-thumb-wrap" data-play-photo="${f.photo}" data-play-ptitle="${f.name}">
+                <img src="${f.photo}" alt="${f.name}" class="food-thumb" loading="lazy" />
+              </div>
+              <div class="food-body">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <span class="badge ${m.badge}">${f.cat}</span>
+                    <span class="mono" style="font-size:0.74rem;font-weight:700;">${f.budget}</span>
+                  </div>
+                  <h4 style="font-family:var(--font-display);font-size:1.08rem;margin:0 0 3px;">${f.name}</h4>
+                  <p style="font-size:0.82rem;color:var(--ink-muted);margin:0;">${f.tryDish}</p>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);">
+                  <a href="${f.map}" target="_blank" rel="noopener" style="font-size:0.78rem;">Google Map ↗</a>
+                  <button type="button" class="shortlist-btn ${saved ? "saved" : ""}" data-play-food="${f.id}">${saved ? "Saved ★" : "+ Shortlist"}</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("")}
+      </div>
+
+      ${videos.length ? `
+        <div class="sec-head"><div><h3>4K Video Preview</h3></div></div>
+        <div class="grid-2">
+          ${videos.map(v => `
+            <article class="video-card">
+              <div class="video-thumb-box" data-play-yt="${v.youtubeId}" data-play-vtitle="${v.title}">
+                <img src="https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg" alt="${v.title}" loading="lazy" />
+                <div class="video-play-btn">▶</div>
+              </div>
+              <div style="padding:14px;">
+                <h4 style="font-family:var(--font-display);margin:0 0 4px;">${v.title}</h4>
+                <div style="font-size:0.8rem;color:var(--ink-muted);">${v.channel} · ${v.duration} — ${v.note}</div>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      ` : ""}
+    `;
+
+    document.getElementById("playSatToggle").addEventListener("click", () => {
+      playSat = !playSat;
+      renderPlayPage();
+    });
+
+    container.querySelectorAll("#playPinList .pin-item-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        container.querySelectorAll("#playPinList .pin-item-btn").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("playGoogleIframe").src = gmapEmbedUrl(btn.dataset.pinQ, 16, playSat);
+      });
+    });
+
+    container.querySelectorAll("[data-save-play]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.savePlay;
+        if (state.playSaved.includes(id)) state.playSaved = state.playSaved.filter(x => x !== id);
+        else state.playSaved.push(id);
+        saveState();
+        renderPlayPage();
+      });
+    });
+
+    container.querySelectorAll("[data-play-food]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.playFood;
+        if (state.shortlist.includes(id)) state.shortlist = state.shortlist.filter(x => x !== id);
+        else state.shortlist.push(id);
+        saveState();
+        renderPlayPage();
+        renderFood();
+      });
+    });
+
+    container.querySelectorAll("[data-play-photo]").forEach(w => {
+      w.addEventListener("click", () => {
+        document.getElementById("photoModalTitle").textContent = w.dataset.playPtitle;
+        document.getElementById("photoModalImg").src = w.dataset.playPhoto;
+        document.getElementById("photoModal").classList.add("open");
+      });
+    });
+
+    container.querySelectorAll("[data-play-yt]").forEach(box => {
+      box.addEventListener("click", () => {
+        document.getElementById("videoModalTitle").textContent = box.dataset.playVtitle;
+        document.getElementById("videoFrameWrap").innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${box.dataset.playYt}?autoplay=1" title="${box.dataset.playVtitle}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+        document.getElementById("videoModal").classList.add("open");
+      });
+    });
+  }
+
+  document.querySelectorAll("#playDestBar .play-dest-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activePlayDest = btn.dataset.playDest;
+      renderPlayPage();
+    });
+  });
+  renderPlayPage();
+
+  // --- Itinerary ---
   let itinMode = "timeline";
   let itinBase = "all";
   let rainMode = false;
@@ -1000,7 +1245,6 @@
       const text = `Day ${d.idx + 1}, ${d.dow} ${d.label}. ${d.title}. Morning: ${d.morning}. Afternoon: ${d.afternoon}. Evening: ${d.evening}. Tip: ${d.tip}`;
       const utt = new SpeechSynthesisUtterance(text);
       utt.lang = "en-AU";
-      utt.rate = 1.0;
       window.speechSynthesis.speak(utt);
     });
     document.getElementById("drawerNoteInput").addEventListener("input", e => {
@@ -1014,47 +1258,51 @@
   document.getElementById("closeDrawerBtn").addEventListener("click", () => drawer.classList.remove("open"));
   drawer.addEventListener("click", e => { if (e.target === drawer) drawer.classList.remove("open"); });
 
-  // --- Stays, Flights Simulator & Boats ---
+  // --- Stays (with photos!), Flights Simulator & Boats ---
   function renderStays() {
     document.getElementById("staysGrid").innerHTML = D.stays.map(s => {
       const toneClass = s.statusTone === "paid" ? "badge-paid" : s.statusTone === "partial" ? "badge-partial" : "badge-paid";
       const pct = s.statusTone === "paid" ? 100 : s.statusTone === "partial" ? 50 : 100;
       const barCol = s.statusTone === "partial" ? "var(--warn)" : "var(--ubud)";
       return `
-        <article class="card" style="display:flex;flex-direction:column;gap:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
-            <div>
-              <span class="badge badge-${s.id}">${s.dates} · ${s.nights} nights</span>
-              <h3 style="font-family:var(--font-display);margin:6px 0 2px;font-size:1.25rem;">${s.name}</h3>
-              <div style="font-size:0.82rem;color:var(--ink-muted);">${s.address}</div>
+        <article class="chapter-card">
+          <img src="${s.image}" alt="${s.name}" class="chapter-img" loading="lazy" />
+          <div class="chapter-body" style="gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+              <div>
+                <span class="badge badge-${s.id}">${s.dates} · ${s.nights} nights</span>
+                <h3 style="font-family:var(--font-display);margin:6px 0 2px;font-size:1.25rem;">${s.name}</h3>
+                <div style="font-size:0.82rem;color:var(--ink-muted);">${s.address}</div>
+              </div>
+              <span class="badge ${toneClass}">${s.status}</span>
             </div>
-            <span class="badge ${toneClass}">${s.status}</span>
-          </div>
-          <div style="font-size:0.86rem;background:var(--surface-alt);padding:10px 12px;border-radius:10px;">
-            <strong>${s.room}</strong><br/>
-            <span>${s.price}</span><br/>
-            <span style="color:var(--ink-muted);font-size:0.82rem;">${s.paymentNote}</span>
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${barCol};"></div></div>
-          </div>
-          <div>
-            <strong style="font-size:0.82rem;">Nearby Bank ATMs:</strong>
-            <ul style="margin:6px 0 0;padding-left:18px;font-size:0.81rem;color:var(--ink-muted);">
-              ${s.atms.map(a => `<li><strong>${a.name}</strong> — ${a.note} · <a href="${a.gmaps}" target="_blank" rel="noopener">Google</a> / <a href="${a.amaps}" target="_blank" rel="noopener">Apple</a></li>`).join("")}
-            </ul>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
-            <a href="${s.propertyUrl}" target="_blank" rel="noopener" class="btn-primary">Property Page ↗</a>
-            <a href="${s.mapUrl}" target="_blank" rel="noopener" class="btn-outline">Maps Pin ↗</a>
-            <button type="button" class="btn-outline" data-focus-stay="${s.id}">Show on Atlas</button>
+            <div style="font-size:0.86rem;background:var(--surface-alt);padding:10px 12px;border-radius:10px;">
+              <strong>${s.room}</strong><br/>
+              <span>${s.price}</span><br/>
+              <span style="color:var(--ink-muted);font-size:0.82rem;">${s.paymentNote}</span>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${barCol};"></div></div>
+            </div>
+            <div>
+              <strong style="font-size:0.82rem;">Nearby Bank ATMs:</strong>
+              <ul style="margin:6px 0 0;padding-left:18px;font-size:0.81rem;color:var(--ink-muted);">
+                ${s.atms.map(a => `<li><strong>${a.name}</strong> — ${a.note} · <a href="${a.gmaps}" target="_blank" rel="noopener">Google</a> / <a href="${a.amaps}" target="_blank" rel="noopener">Apple</a></li>`).join("")}
+              </ul>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+              <a href="${s.propertyUrl}" target="_blank" rel="noopener" class="btn-primary">Property Page ↗</a>
+              <a href="${s.mapUrl}" target="_blank" rel="noopener" class="btn-outline">Google Map ↗</a>
+              <button type="button" class="btn-outline" data-stay-play="${s.id}">Open Play Page →</button>
+            </div>
           </div>
         </article>
       `;
     }).join("");
 
-    document.querySelectorAll("[data-focus-stay]").forEach(btn => {
+    document.querySelectorAll("[data-stay-play]").forEach(btn => {
       btn.addEventListener("click", () => {
-        switchView("overview");
-        document.querySelector(`#mapFocusPills [data-focus="${btn.dataset.focusStay}"]`)?.click();
+        activePlayDest = btn.dataset.stayPlay;
+        switchView("play");
+        renderPlayPage();
       });
     });
 
@@ -1087,7 +1335,6 @@
   }
   renderStays();
 
-  // 12 Feb Delay Simulator
   document.getElementById("simDelayRange").addEventListener("input", e => {
     const delay = Number(e.target.value);
     document.getElementById("simDelayVal").textContent = `${delay} min`;
@@ -1186,14 +1433,14 @@
             </div>
             <button type="button" class="pill-btn ${kutaWetMode ? "active" : ""}" id="kutaWetBtn">☂ Wet-Weather Spur Warning</button>
           </div>
-          <div id="kutaLoopMapBox" style="height:310px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#0b232c;"></div>
+          <div id="kutaLoopMapBox" style="height:320px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#0b232c;"></div>
         </div>
         <div class="grid-2">
           ${[east, west].map((loop, li) => `
             <article class="card">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
                 <span class="badge ${li === 0 ? "badge-ubud" : "badge-kuta"}">${loop.window}</span>
-                <a href="${loop.routeUrl}" target="_blank" rel="noopener" class="btn-outline">Open Full Route Map ↗</a>
+                <a href="${loop.routeUrl}" target="_blank" rel="noopener" class="btn-outline">Open Google Route ↗</a>
               </div>
               <h3 style="font-family:var(--font-display);margin:0 0 6px;">${loop.title}</h3>
               <p style="font-size:0.83rem;background:var(--surface-alt);padding:9px 12px;border-radius:10px;margin:0 0 12px;">${loop.breakfast}</p>
@@ -1217,10 +1464,7 @@
         </div>
       `;
 
-      document.getElementById("kutaWetBtn").addEventListener("click", () => {
-        kutaWetMode = !kutaWetMode;
-        renderExplore();
-      });
+      document.getElementById("kutaWetBtn").addEventListener("click", () => { kutaWetMode = !kutaWetMode; renderExplore(); });
 
       if (typeof L !== "undefined") {
         setTimeout(() => {
@@ -1442,7 +1686,7 @@
     alert(items.length ? `Copied ${items.length} shortlisted venues to clipboard!` : "Shortlist is empty — click '+ Shortlist' on any venue card first.");
   });
 
-  // --- Budget, Live FX & SVG Donut ---
+  // --- Budget & FX ---
   let fxRate = D.meta.defaultAudToIdr;
   const calcAud = document.getElementById("calcAud");
   const calcIdr = document.getElementById("calcIdr");
@@ -1454,7 +1698,6 @@
     .then(data => {
       if (data?.rates?.IDR) {
         fxRate = Math.round(data.rates.IDR);
-        document.getElementById("rateDisplay").textContent = fxRate.toLocaleString();
         document.getElementById("fxRateNote").innerHTML = `Live rate: 1 AUD ≈ <strong>${fxRate.toLocaleString()}</strong> IDR`;
         calcIdr.value = Math.round((Number(calcAud.value) || 0) * fxRate);
       }
@@ -1513,11 +1756,7 @@
       </div>
     `).join("");
     list.querySelectorAll("[data-del-exp]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.customExpenses.splice(Number(btn.dataset.delExp), 1);
-        saveState();
-        renderBudget();
-      });
+      btn.addEventListener("click", () => { state.customExpenses.splice(Number(btn.dataset.delExp), 1); saveState(); renderBudget(); });
     });
   }
   renderBudget();
@@ -1577,11 +1816,7 @@
     }).join("");
 
     document.querySelectorAll("[data-pack-id]").forEach(cb => {
-      cb.addEventListener("change", () => {
-        state.packDone[cb.dataset.packId] = cb.checked;
-        saveState();
-        renderPrep();
-      });
+      cb.addEventListener("change", () => { state.packDone[cb.dataset.packId] = cb.checked; saveState(); renderPrep(); });
     });
   }
   renderPrep();
@@ -1597,7 +1832,7 @@
     renderPrep();
   });
 
-  // --- Bahasa Audio & Flashcard Quiz ---
+  // --- Bahasa Studio ---
   let phraseCat = "all";
   let phraseQuery = "";
   let speechRate = 0.95;
@@ -1700,7 +1935,7 @@
     document.getElementById("quizGotItBtn").addEventListener("click", () => { quizScore++; quizIdx++; quizFlipped = false; renderQuiz(); });
   }
 
-  // --- Global Command Palette (⌘K) ---
+  // --- Command Palette ---
   const cmdModal = document.getElementById("cmdModal");
   const cmdInput = document.getElementById("cmdInput");
   function openCmd() {
@@ -1724,7 +1959,7 @@
     });
     D.stays.forEach(s => {
       if (!query || `${s.name} ${s.location}`.toLowerCase().includes(query)) {
-        results.push({ type: "Stay", title: s.name, sub: s.dates, action: () => { cmdModal.classList.remove("open"); switchView("stays"); } });
+        results.push({ type: "Stay", title: s.name, sub: s.dates, action: () => { cmdModal.classList.remove("open"); activePlayDest = s.id; switchView("play"); renderPlayPage(); } });
       }
     });
     D.phrases.forEach(p => {
