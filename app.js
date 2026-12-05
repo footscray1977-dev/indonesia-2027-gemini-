@@ -511,21 +511,32 @@
       <div id="cmdResults" style="display:flex;flex-direction:column;gap:4px;max-height:360px;overflow-y:auto;"></div>
     </div>
   </div>
+
+  <nav class="mobile-dock" id="mobileDock" aria-label="Mobile quick navigation">
+    <button type="button" class="dock-btn active" data-dock-view="overview"><span>🗺️</span><span>Atlas</span></button>
+    <button type="button" class="dock-btn" data-dock-view="play"><span>✨</span><span>Play</span></button>
+    <button type="button" class="dock-btn" data-dock-view="itinerary"><span>📅</span><span>Days</span></button>
+    <button type="button" class="dock-btn" data-dock-view="stays"><span>✈️</span><span>Stays</span></button>
+    <button type="button" class="dock-btn" data-dock-view="food"><span>🍜</span><span>Food</span></button>
+  </nav>
   `;
 
   // --- Navigation ---
   const views = document.querySelectorAll(".view-panel");
   const navTabs = document.querySelectorAll("#navTabs .nav-tab");
+  const dockBtns = document.querySelectorAll("#mobileDock .dock-btn");
 
   function switchView(viewId) {
     views.forEach(v => v.classList.toggle("active", v.id === `view-${viewId}`));
     navTabs.forEach(t => t.classList.toggle("active", t.dataset.view === viewId));
+    dockBtns.forEach(b => b.classList.toggle("active", b.dataset.dockView === viewId));
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (viewId === "overview" && atlasMap) setTimeout(() => atlasMap.invalidateSize(), 240);
     if (viewId === "explore" && loopMap) setTimeout(() => loopMap.invalidateSize(), 240);
   }
 
   navTabs.forEach(tab => tab.addEventListener("click", () => switchView(tab.dataset.view)));
+  dockBtns.forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.dockView)));
 
   document.querySelectorAll("[data-jump]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -580,7 +591,7 @@
 
   function renderJourneyRibbon() {
     document.getElementById("journeyRibbon").innerHTML = D.days.map(d => `
-      <button type="button" class="ribbon-day" data-ribbon-day="${d.idx}">
+      <button type="button" class="ribbon-day base-${d.base}" data-ribbon-day="${d.idx}">
         <div class="r-bar ${d.base}"></div>
         <span class="r-date">${d.label}</span>
         <span class="r-tag">${d.tag}</span>
@@ -667,7 +678,7 @@
     const el = document.getElementById("atlasLeafletMap");
     if (typeof L === "undefined" || atlasMap) return;
     atlasMap = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([-8.55, 115.8], 9);
-    voyagerLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(atlasMap);
+    voyagerLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(atlasMap);
     satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
 
     const routeIds = ["dps", "ubud", "padangbai", "gilit", "gilimeno", "giliair", "bangsal", "kuta", "lop", "dps"];
@@ -985,21 +996,35 @@
         </div>
       </div>
       <div class="grid-3" style="margin-bottom:26px;">
-        ${acts.map(a => {
+        ${acts.map((a, idx) => {
           const isSaved = state.playSaved.includes(a.id);
+          const actPhotoPool = {
+            ubud: ["assets/scene-1.jpg", "assets/photos/e0.webp", "assets/photos/e1.webp", "assets/photos/e4.webp", "assets/photos/e5.webp", "assets/photos/e6.webp"],
+            gilit: ["assets/scene-2.jpg", "assets/photos/e10.webp", "assets/photos/e11.webp", "assets/photos/e15.webp", "assets/photos/e16.webp"],
+            gilimeno: ["assets/scene-2.jpg", "assets/photos/e20.webp", "assets/photos/e21.webp"],
+            giliair: ["assets/scene-3.jpg", "assets/photos/e25.webp", "assets/photos/e26.webp", "assets/photos/e30.webp", "assets/photos/e31.webp"],
+            kuta: ["assets/scene-4.jpg", "assets/photos/e35.webp", "assets/photos/e36.webp", "assets/photos/e37.webp"]
+          };
+          const pool = actPhotoPool[activePlayDest] || ["assets/scene-0.jpg"];
+          const cardImg = pool[idx % pool.length];
+          const gImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(a.name + " " + activePlayDest + " Indonesia")}`;
           return `
-            <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-              <div>
-                <span class="badge ${m.badge}">${a.cat}</span>
-                <h4 style="font-family:var(--font-display);font-size:1.1rem;margin:8px 0 4px;">${a.name}</h4>
-                <p style="font-size:0.84rem;color:var(--ink-muted);margin:0;">${a.note}</p>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
-                <div style="display:flex;gap:8px;font-size:0.78rem;">
-                  <a href="${a.gmaps}" target="_blank" rel="noopener">Google ↗</a>
-                  <a href="${a.amaps}" target="_blank" rel="noopener">Apple ↗</a>
+            <article class="play-act-card">
+              <img src="${cardImg}" alt="${a.name}" class="play-act-img" loading="lazy" />
+              <div style="padding:15px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                <div>
+                  <span class="badge ${m.badge}">${a.cat}</span>
+                  <h4 style="font-family:var(--font-display);font-size:1.12rem;margin:8px 0 4px;">${a.name}</h4>
+                  <p style="font-size:0.86rem;color:var(--ink-muted);margin:0;">${a.note}</p>
                 </div>
-                <button type="button" class="shortlist-btn ${isSaved ? "saved" : ""}" data-save-play="${a.id}">${isSaved ? "In Plan ★" : "+ Save"}</button>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap;">
+                  <div style="display:flex;gap:8px;font-size:0.78rem;">
+                    <a href="${a.gmaps}" target="_blank" rel="noopener">Maps ↗</a>
+                    <a href="${gImgUrl}" target="_blank" rel="noopener">Photos ↗</a>
+                    <a href="${a.amaps}" target="_blank" rel="noopener">Apple ↗</a>
+                  </div>
+                  <button type="button" class="shortlist-btn ${isSaved ? "saved" : ""}" data-save-play="${a.id}">${isSaved ? "In Plan ★" : "+ Save"}</button>
+                </div>
               </div>
             </article>
           `;
@@ -1147,29 +1172,50 @@
   function renderItinerary() {
     const container = document.getElementById("itineraryContainer");
     const days = itinBase === "all" ? D.days : D.days.filter(d => d.base === itinBase);
+    const dayPhotoMap = {
+      ubud: ["assets/scene-1.jpg", "assets/photos/e0.webp", "assets/photos/e1.webp", "assets/photos/e4.webp", "assets/photos/e5.webp"],
+      gilit: ["assets/scene-2.jpg", "assets/photos/e10.webp", "assets/photos/e11.webp", "assets/photos/e15.webp", "assets/photos/e16.webp"],
+      giliair: ["assets/scene-3.jpg", "assets/photos/e25.webp", "assets/photos/e26.webp", "assets/photos/e30.webp", "assets/photos/e31.webp"],
+      kuta: ["assets/scene-4.jpg", "assets/photos/e35.webp", "assets/photos/e36.webp", "assets/photos/e37.webp"]
+    };
 
     if (itinMode === "timeline") {
-      container.innerHTML = `<div class="timeline-list">${days.map(d => {
+      container.innerHTML = `<div class="timeline-list" style="gap:16px;">${days.map(d => {
         const hasNote = Boolean((state.dayNotes[d.idx] || "").trim());
         const rb = EX.rainBackups[d.idx];
+        const pool = dayPhotoMap[d.base] || ["assets/scene-0.jpg"];
+        const thumb = pool[d.idx % pool.length];
         return `
-          <div class="day-row" data-day-idx="${d.idx}">
-            <div class="day-date-box">
-              <span class="d-num">${d.label}</span>
-              <span class="d-dow">${d.dow} · Day ${d.idx + 1}</span>
+          <article class="day-card-rich base-${d.base}" data-day-idx="${d.idx}">
+            <div>
+              <img src="${thumb}" alt="${d.title}" class="day-thumb" loading="lazy" />
+              <div style="margin-top:10px;">
+                <div class="mono" style="font-size:1.15rem;font-weight:700;">${d.label}</div>
+                <div style="font-size:0.8rem;color:var(--ink-muted);">${d.dow} · Day ${d.idx + 1}</div>
+              </div>
             </div>
             <div>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
-                <span class="badge badge-${d.base}">${d.base.toUpperCase()}</span>
-                <span class="badge badge-neutral">${d.tag}</span>
-                ${hasNote ? `<span class="badge badge-paid">Note saved</span>` : ""}
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <span class="badge badge-${d.base}">${d.base.toUpperCase()}</span>
+                  <span class="badge badge-neutral">${d.tag}</span>
+                  ${hasNote ? `<span class="badge badge-paid">Note saved</span>` : ""}
+                </div>
+                <span class="btn-outline" style="font-size:0.78rem;padding:5px 12px;">Notes &amp; Audio →</span>
               </div>
-              <strong style="font-size:1rem;">${d.title}</strong>
-              <p style="margin:3px 0 0;font-size:0.85rem;color:var(--ink-muted);">${d.summary}</p>
+              <h3 style="font-family:var(--font-display);font-size:1.3rem;margin:8px 0 4px;">${d.title}</h3>
+              <p style="margin:0;font-size:0.94rem;color:var(--ink-text);">${d.summary}</p>
+              <div class="day-slots-grid">
+                <div class="day-slot"><strong>🌅 Morning</strong><br/>${d.morning}</div>
+                <div class="day-slot"><strong>☀️ Afternoon</strong><br/>${d.afternoon}</div>
+                <div class="day-slot"><strong>🌙 Evening</strong><br/>${d.evening}</div>
+              </div>
+              <div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--warn-soft);font-size:0.82rem;">
+                <strong>Field Tip:</strong> ${d.tip}
+              </div>
               ${rainMode && rb ? `<div class="rain-callout"><strong>☂ Wet-Season Backup:</strong> ${rb}</div>` : ""}
             </div>
-            <span class="btn-outline">Open Dossier →</span>
-          </div>
+          </article>
         `;
       }).join("")}</div>`;
     } else {
@@ -1180,24 +1226,24 @@
           ${D.days.map(d => {
             const dim = itinBase !== "all" && d.base !== itinBase ? "opacity:0.35;" : "";
             return `
-              <div class="cal-cell" data-day-idx="${d.idx}" style="${dim}">
+              <div class="cal-cell base-${d.base}" data-day-idx="${d.idx}" style="${dim}">
                 <div>
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <strong class="mono" style="font-size:0.82rem;">${d.label}</strong>
-                    <span class="badge badge-${d.base}" style="font-size:0.65rem;padding:2px 6px;">${d.tag}</span>
+                    <strong class="mono" style="font-size:0.84rem;">${d.label}</strong>
+                    <span class="badge badge-${d.base}" style="font-size:0.66rem;padding:2px 6px;">${d.tag}</span>
                   </div>
-                  <div style="font-size:0.84rem;font-weight:700;line-height:1.25;margin-bottom:4px;">${d.title}</div>
-                  <div style="font-size:0.75rem;color:var(--ink-muted);">${d.summary.slice(0, 74)}…</div>
+                  <div style="font-size:0.88rem;font-weight:700;line-height:1.3;margin-bottom:4px;">${d.title}</div>
+                  <div style="font-size:0.78rem;color:var(--ink-muted);">${d.summary}</div>
                 </div>
-                <span style="font-size:0.72rem;color:var(--gilit);font-weight:600;">Tap for dossier ↗</span>
+                <span style="font-size:0.74rem;color:var(--gilit);font-weight:600;">Tap for notes &amp; audio ↗</span>
               </div>
             `;
           }).join("")}
           <div class="cal-cell" style="background:var(--surface-alt);">
             <div>
-              <strong class="mono" style="font-size:0.82rem;">13 Feb</strong>
-              <div style="font-size:0.84rem;font-weight:700;margin-top:6px;">Home in Cairns</div>
-              <p style="font-size:0.75rem;color:var(--ink-muted);margin:4px 0 0;">JQ91 arrives 05:45. Ensure travel insurance covers this day.</p>
+              <strong class="mono" style="font-size:0.84rem;">13 Feb</strong>
+              <div style="font-size:0.88rem;font-weight:700;margin-top:6px;">Home in Cairns</div>
+              <p style="font-size:0.78rem;color:var(--ink-muted);margin:4px 0 0;">JQ91 arrives 05:45. Ensure travel insurance covers this day.</p>
             </div>
           </div>
         </div>
@@ -1471,7 +1517,9 @@
           const box = document.getElementById("kutaLoopMapBox");
           if (!box) return;
           loopMap = L.map(box, { scrollWheelZoom: false }).setView([-8.895, 116.25], 12);
-          L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(loopMap);
+          const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(loopMap);
+          const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri" });
+          L.control.layers({ "Street Map": osm, "Satellite": sat }).addTo(loopMap);
           const ePts = east.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
           const wPts = west.stops.map(s => EX.loopCoords[s.name]).filter(Boolean);
           L.polyline(ePts, { color: "#156144", weight: 4 }).addTo(loopMap);
