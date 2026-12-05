@@ -105,15 +105,24 @@
 
       <div class="journey-ribbon-wrap">
         <div class="ribbon-head">
-          <strong style="font-size:0.86rem;">19-Day Journey Scrubber · Tap any day to open its full dossier &amp; notes</strong>
-          <div style="display:flex;gap:10px;font-size:0.74rem;color:var(--ink-muted);flex-wrap:wrap;">
-            <span><strong style="color:var(--ubud);">■</strong> Ubud (25–29 Jan)</span>
-            <span><strong style="color:var(--gilit);">■</strong> Gili T (30 Jan–3 Feb)</span>
-            <span><strong style="color:var(--giliair);">■</strong> Gili Air (4–8 Feb)</span>
-            <span><strong style="color:var(--kuta);">■</strong> Kuta Lombok (9–12 Feb)</span>
+          <div>
+            <strong style="font-size:1.1rem;font-family:var(--font-display);">19-Day Visual Journey · Tap Any Day for Full Dossier &amp; Notes</strong>
+            <div style="display:flex;gap:12px;font-size:0.8rem;color:var(--ink-muted);flex-wrap:wrap;margin-top:4px;">
+              <span><strong style="color:var(--ubud);">■</strong> Ubud (25–29 Jan)</span>
+              <span><strong style="color:var(--gilit);">■</strong> Gili T (30 Jan–3 Feb)</span>
+              <span><strong style="color:var(--giliair);">■</strong> Gili Air (4–8 Feb)</span>
+              <span><strong style="color:var(--kuta);">■</strong> Kuta Lombok (9–12 Feb)</span>
+            </div>
+          </div>
+          <div class="pill-group" id="overviewDayFilters">
+            <button type="button" class="pill-btn active" data-ov-base="all">All 19 Days</button>
+            <button type="button" class="pill-btn" data-ov-base="ubud">Ubud</button>
+            <button type="button" class="pill-btn" data-ov-base="gilit">Gili T</button>
+            <button type="button" class="pill-btn" data-ov-base="giliair">Gili Air</button>
+            <button type="button" class="pill-btn" data-ov-base="kuta">Kuta</button>
           </div>
         </div>
-        <div class="journey-ribbon" id="journeyRibbon"></div>
+        <div class="journey-showcase-grid" id="journeyRibbon"></div>
       </div>
 
       <div class="sec-head">
@@ -213,10 +222,13 @@
     </section>
 
     <section id="view-stays" class="view-panel">
-      <div class="sec-head">
-        <div>
-          <h2>Stays, Flights &amp; Boat Desk</h2>
-          <p>All four confirmed stays with photography, payment progress, 12 Feb flight connection simulator, and 14 boat sailings.</p>
+      <div class="tab-visual-banner">
+        <img src="assets/scene-2.jpg" alt="Gili Trawangan coastline and boats" loading="lazy" />
+        <div class="banner-shade"></div>
+        <div class="banner-text">
+          <span class="badge badge-gilit" style="margin-bottom:6px;">STAYS · FLIGHTS · BOAT CROSSINGS</span>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:clamp(1.45rem,2.5vw,2rem);">Stays, Flights &amp; Boat Desk</h2>
+          <p style="margin:4px 0 0;color:#dce9ed;font-size:0.92rem;">All four confirmed stays, 12 Feb LOP → DPS → Cairns delay simulator, and 14 boat sailings compared.</p>
         </div>
       </div>
       <h3 style="font-family:var(--font-display);margin:8px 0 14px;">Confirmed Accommodation (4 Bases · 18 Nights)</h3>
@@ -322,15 +334,18 @@
     </section>
 
     <section id="view-budget" class="view-panel">
-      <div class="sec-head">
-        <div>
-          <h2>Budget, Live FX &amp; Cash Desk</h2>
-          <p>Visual spend breakdown across Paid, Remaining Due, and Estimated items, plus live AUD ↔ IDR conversion.</p>
+      <div class="tab-visual-banner">
+        <img src="assets/scene-3.jpg" alt="Gili Air beachfront sunset" loading="lazy" />
+        <div class="banner-shade"></div>
+        <div class="banner-text">
+          <span class="badge badge-giliair" style="margin-bottom:6px;">BUDGET · LIVE AUD ↔ IDR · CASH PLAN</span>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:clamp(1.45rem,2.5vw,2rem);">Budget, Live FX &amp; Cash Desk</h2>
+          <p style="margin:4px 0 0;color:#dce9ed;font-size:0.92rem;">Visual spend breakdown across Paid, Remaining Due, and Estimated items, plus live AUD ↔ IDR conversion.</p>
         </div>
       </div>
       <div class="grid-3" style="margin-bottom:20px;">
-        <div class="card" id="budgetSummaryCard"></div>
-        <div class="card">
+        <div class="card" id="budgetSummaryCard" style="background:var(--ubud-card);border-color:rgba(15,87,60,0.35);"></div>
+        <div class="card" style="background:var(--gilit-card);border-color:rgba(0,102,117,0.35);">
           <h3 style="margin:0 0 10px;font-family:var(--font-display);">Live AUD ↔ IDR Converter</h3>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <div>
@@ -369,10 +384,13 @@
     </section>
 
     <section id="view-prep" class="view-panel">
-      <div class="sec-head">
-        <div>
-          <h2>Pre-Trip Command Center</h2>
-          <p>Action checklist, entry documents, travel insurance, health &amp; wet-season notes, and customisable packing list.</p>
+      <div class="tab-visual-banner">
+        <img src="assets/scene-1.jpg" alt="Ubud lush rice terraces" loading="lazy" />
+        <div class="banner-shade"></div>
+        <div class="banner-text">
+          <span class="badge badge-ubud" style="margin-bottom:6px;">VISAS · INSURANCE · PACKING</span>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:clamp(1.45rem,2.5vw,2rem);">Pre-Trip Command Center</h2>
+          <p style="margin:4px 0 0;color:#dce9ed;font-size:0.92rem;">Action checklist, entry documents, travel insurance, health &amp; wet-season notes, and customisable packing list.</p>
         </div>
       </div>
       <div class="grid-2" style="margin-bottom:22px;">
@@ -429,11 +447,16 @@
     </section>
 
     <section id="view-language" class="view-panel">
-      <div class="sec-head">
-        <div>
-          <h2>Bahasa Indonesia Audio &amp; Flashcard Studio</h2>
-          <p>Hear Indonesian pronunciation offline via Web Speech synthesis, or switch to Flashcard Quiz mode to practise.</p>
+      <div class="tab-visual-banner">
+        <img src="assets/photos/e0.webp" alt="Indonesian coffee and culture" loading="lazy" />
+        <div class="banner-shade"></div>
+        <div class="banner-text">
+          <span class="badge badge-gilit" style="margin-bottom:6px;">AUDIO PHRASEBOOK · QUIZ · GOOGLE TRANSLATE</span>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:clamp(1.45rem,2.5vw,2rem);">Bahasa Indonesia Audio &amp; Flashcard Studio</h2>
+          <p style="margin:4px 0 0;color:#dce9ed;font-size:0.92rem;">Hear Indonesian pronunciation offline via Web Speech synthesis, or switch to Flashcard Quiz mode to practise.</p>
         </div>
+      </div>
+      <div class="controls-bar">
         <div class="pill-group">
           <button type="button" class="pill-btn active" data-lang-mode="list">Phrasebook</button>
           <button type="button" class="pill-btn" data-lang-mode="quiz">Flashcard Quiz</button>
@@ -589,18 +612,49 @@
   }
   renderReadiness();
 
+  let overviewDayFilter = "all";
   function renderJourneyRibbon() {
-    document.getElementById("journeyRibbon").innerHTML = D.days.map(d => `
-      <button type="button" class="ribbon-day base-${d.base}" data-ribbon-day="${d.idx}">
-        <div class="r-bar ${d.base}"></div>
-        <span class="r-date">${d.label}</span>
-        <span class="r-tag">${d.tag}</span>
+    const ovPhotoMap = {
+      ubud: ["assets/scene-1.jpg", "assets/photos/e0.webp", "assets/photos/e1.webp", "assets/photos/e4.webp", "assets/photos/e5.webp"],
+      gilit: ["assets/scene-2.jpg", "assets/photos/e10.webp", "assets/photos/e11.webp", "assets/photos/e15.webp", "assets/photos/e16.webp"],
+      giliair: ["assets/scene-3.jpg", "assets/photos/e25.webp", "assets/photos/e26.webp", "assets/photos/e30.webp", "assets/photos/e31.webp"],
+      kuta: ["assets/scene-4.jpg", "assets/photos/e35.webp", "assets/photos/e36.webp", "assets/photos/e37.webp"]
+    };
+    const days = overviewDayFilter === "all" ? D.days : D.days.filter(d => d.base === overviewDayFilter);
+    document.getElementById("journeyRibbon").innerHTML = days.map(d => {
+      const pool = ovPhotoMap[d.base] || ["assets/scene-0.jpg"];
+      const img = pool[d.idx % pool.length];
+      return `
+      <button type="button" class="journey-day-card base-${d.base}" data-ribbon-day="${d.idx}">
+        <img src="${img}" alt="${d.title}" class="journey-day-img" loading="lazy" />
+        <div class="journey-day-body">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <span class="mono" style="font-weight:700;font-size:0.9rem;">${d.label} · ${d.dow}</span>
+              <span class="badge badge-${d.base}">${d.base.toUpperCase()}</span>
+            </div>
+            <div style="font-family:var(--font-display);font-size:1.08rem;font-weight:600;line-height:1.25;margin-bottom:5px;">Day ${d.idx + 1}: ${d.title}</div>
+            <div style="font-size:0.84rem;color:var(--ink-muted);line-height:1.45;">${d.summary}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:0.78rem;font-weight:700;">
+            <span>${d.tag}</span>
+            <span style="color:var(--${d.base});">Open Dossier →</span>
+          </div>
+        </div>
       </button>
-    `).join("");
+      `;
+    }).join("");
     document.querySelectorAll("[data-ribbon-day]").forEach(b => {
       b.addEventListener("click", () => openDayDrawer(Number(b.dataset.ribbonDay)));
     });
   }
+  document.querySelectorAll("#overviewDayFilters .pill-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      overviewDayFilter = b.dataset.ovBase;
+      document.querySelectorAll("#overviewDayFilters .pill-btn").forEach(x => x.classList.toggle("active", x === b));
+      renderJourneyRibbon();
+    });
+  });
   renderJourneyRibbon();
 
   // --- Clocks ---
@@ -1471,6 +1525,15 @@
     if (exploreTab === "loops") {
       const { east, west, driverBudget } = D.kutaLoops;
       el.innerHTML = `
+        <div class="tab-visual-banner">
+          <img src="assets/scene-4.jpg" alt="Kuta Lombok coastline" loading="lazy" />
+          <div class="banner-shade"></div>
+          <div class="banner-text">
+            <span class="badge badge-kuta" style="margin-bottom:6px;">10 &amp; 11 FEB · PRIVATE DRIVER LOOPS</span>
+            <h3 style="margin:0;font-family:var(--font-display);font-size:1.5rem;">Kuta Lombok East &amp; West Coast Loops</h3>
+            <p style="margin:4px 0 0;color:#dce9ed;font-size:0.9rem;">Bukit Merese, Tanjung Aan, Mawun &amp; Selong Belanak with interactive street/satellite map.</p>
+          </div>
+        </div>
         <div class="card" style="margin-bottom:18px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
             <div>
@@ -1479,28 +1542,28 @@
             </div>
             <button type="button" class="pill-btn ${kutaWetMode ? "active" : ""}" id="kutaWetBtn">☂ Wet-Weather Spur Warning</button>
           </div>
-          <div id="kutaLoopMapBox" style="height:320px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#0b232c;"></div>
+          <div id="kutaLoopMapBox" style="height:340px;border-radius:14px;overflow:hidden;border:1.5px solid var(--border-strong);background:#0b232c;"></div>
         </div>
         <div class="grid-2">
           ${[east, west].map((loop, li) => `
-            <article class="card">
+            <article class="card" style="background:${li === 0 ? "var(--ubud-card)" : "var(--kuta-card)"};">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
                 <span class="badge ${li === 0 ? "badge-ubud" : "badge-kuta"}">${loop.window}</span>
                 <a href="${loop.routeUrl}" target="_blank" rel="noopener" class="btn-outline">Open Google Route ↗</a>
               </div>
               <h3 style="font-family:var(--font-display);margin:0 0 6px;">${loop.title}</h3>
-              <p style="font-size:0.83rem;background:var(--surface-alt);padding:9px 12px;border-radius:10px;margin:0 0 12px;">${loop.breakfast}</p>
+              <p style="font-size:0.86rem;background:var(--surface);padding:10px 12px;border-radius:10px;margin:0 0 12px;border:1px solid var(--border);">${loop.breakfast}</p>
               <div style="display:flex;flex-direction:column;gap:10px;">
                 ${loop.stops.map(st => {
                   const isWetSkip = kutaWetMode && (st.name.includes("Mawi") || st.name.includes("Gerupuk") || st.name.includes("Merese"));
                   return `
-                    <div style="border-left:3px solid ${li === 0 ? "var(--ubud)" : "var(--kuta)"};padding-left:12px;${isWetSkip ? "background:var(--warn-soft);padding:8px 10px;border-radius:8px;" : ""}">
-                      <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                    <div style="border-left:4px solid ${li === 0 ? "var(--ubud)" : "var(--kuta)"};padding:8px 12px;background:rgba(237,244,241,0.75);border-radius:0 10px 10px 0;${isWetSkip ? "background:var(--warn-soft);" : ""}">
+                      <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
                         <strong class="mono" style="color:${li === 0 ? "var(--ubud)" : "var(--kuta)"};">${st.time} · ${st.dur}</strong>
                         <a href="${st.map}" target="_blank" rel="noopener">Pin ↗</a>
                       </div>
-                      <div style="font-weight:700;font-size:0.95rem;">${st.name} ${isWetSkip ? '<span class="badge badge-pending">Rain Caution</span>' : ""}</div>
-                      <div style="font-size:0.82rem;color:var(--ink-muted);">${st.note}</div>
+                      <div style="font-weight:700;font-size:0.98rem;">${st.name} ${isWetSkip ? '<span class="badge badge-pending">Rain Caution</span>' : ""}</div>
+                      <div style="font-size:0.85rem;color:var(--ink-muted);">${st.note}</div>
                     </div>
                   `;
                 }).join("")}
@@ -1536,23 +1599,27 @@
       }
     } else if (exploreTab === "meno") {
       const m = D.giliMeno;
+      const menoImgs = ["assets/scene-2.jpg", "assets/photos/e20.webp", "assets/photos/e21.webp", "assets/photos/e15.webp", "assets/photos/e16.webp"];
       el.innerHTML = `
-        <p style="font-size:0.9rem;color:var(--ink-muted);margin:0 0 16px;">${m.subtitle}</p>
+        <p style="font-size:0.94rem;color:var(--ink-muted);margin:0 0 16px;">${m.subtitle}</p>
         <div class="grid-3" style="margin-bottom:20px;">
-          ${m.lounges.map(l => `
-            <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <span class="badge badge-gilit">#${l.rank} · ${l.tag}</span>
-                  <span class="mono" style="font-size:0.78rem;font-weight:700;">${l.spend}</span>
+          ${m.lounges.map((l, idx) => `
+            <article class="play-act-card" style="background:var(--gilit-card);">
+              <img src="${menoImgs[idx % menoImgs.length]}" alt="${l.name}" class="play-act-img" loading="lazy" />
+              <div style="padding:15px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="badge badge-gilit">#${l.rank} · ${l.tag}</span>
+                    <span class="mono" style="font-size:0.78rem;font-weight:700;">${l.spend}</span>
+                  </div>
+                  <h4 style="font-family:var(--font-display);font-size:1.15rem;margin:8px 0 2px;">${l.name}</h4>
+                  <div style="font-size:0.78rem;color:var(--ink-muted);margin-bottom:6px;">${l.coast} · ${l.ratings}</div>
+                  <p style="font-size:0.86rem;margin:0;">${l.desc}</p>
                 </div>
-                <h4 style="font-family:var(--font-display);font-size:1.15rem;margin:8px 0 2px;">${l.name}</h4>
-                <div style="font-size:0.78rem;color:var(--ink-muted);margin-bottom:6px;">${l.coast} · ${l.ratings}</div>
-                <p style="font-size:0.84rem;margin:0;">${l.desc}</p>
-              </div>
-              <div style="display:flex;gap:8px;">
-                <a href="${l.map}" target="_blank" rel="noopener" class="btn-outline">Map ↗</a>
-                <a href="${l.url}" target="_blank" rel="noopener" class="btn-outline">Website ↗</a>
+                <div style="display:flex;gap:8px;">
+                  <a href="${l.map}" target="_blank" rel="noopener" class="btn-outline">Map ↗</a>
+                  <a href="${l.url}" target="_blank" rel="noopener" class="btn-outline">Website ↗</a>
+                </div>
               </div>
             </article>
           `).join("")}
