@@ -1,0 +1,16 @@
+{
+  "name": "Indonesia 2027 · Interactive Travel Atlas",
+  "short_name": "Indonesia 2027",
+  "description": "Michael's interactive Bali, Gili Islands & Kuta Lombok travel companion (25 Jan – 12 Feb 2027).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09171C",
+  "theme_color": "#09171C",
+  "icons": [
+    {
+      "src": "/assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
