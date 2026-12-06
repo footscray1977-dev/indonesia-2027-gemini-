@@ -123,15 +123,15 @@
     </div>
     <nav class="nav-strip" aria-label="Primary sections">
       <div class="nav-tabs" id="navTabs">
-        <button type="button" class="nav-tab active" data-view="overview">01 Atlas &amp; Google Maps</button>
-        <button type="button" class="nav-tab" data-view="play">02 Interactive Play Pages</button>
-        <button type="button" class="nav-tab" data-view="itinerary">03 19-Day Studio &amp; Plan</button>
-        <button type="button" class="nav-tab" data-view="stays">04 Stays, Flights &amp; Boats</button>
-        <button type="button" class="nav-tab" data-view="explore">05 Kuta Loops &amp; Cinema</button>
-        <button type="button" class="nav-tab" data-view="food">06 Food, Markets &amp; Eats</button>
-        <button type="button" class="nav-tab" data-view="budget">07 Budget &amp; Live FX</button>
+        <button type="button" class="nav-tab active" data-view="overview">01 Atlas &amp; Maps</button>
+        <button type="button" class="nav-tab" data-view="play">02 Play Pages</button>
+        <button type="button" class="nav-tab" data-view="itinerary">03 19-Day Plan</button>
+        <button type="button" class="nav-tab" data-view="stays">04 Stays &amp; Boats</button>
+        <button type="button" class="nav-tab" data-view="explore">05 Loops &amp; Video</button>
+        <button type="button" class="nav-tab" data-view="food">06 Food &amp; Markets</button>
+        <button type="button" class="nav-tab" data-view="budget">07 Budget &amp; FX</button>
         <button type="button" class="nav-tab" data-view="prep">08 Prep &amp; Packing</button>
-        <button type="button" class="nav-tab" data-view="language">09 Bahasa Studio</button>
+        <button type="button" class="nav-tab" data-view="language">09 Bahasa</button>
       </div>
     </nav>
   </header>

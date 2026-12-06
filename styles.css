@@ -151,13 +151,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .btn-ghost-light { background: rgba(255, 255, 255, 0.08); color: #f6f3eb; padding: 7px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.14); }
 .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.18); }
 
-/* Nav Strip */
+/* Nav Strip — all 9 tabs visible without horizontal scroll */
 .nav-strip { background: var(--ink-panel); border-top: 1px solid rgba(255, 255, 255, 0.07); }
-.nav-tabs { max-width: 1380px; margin: 0 auto; padding: 0 22px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.nav-tabs::-webkit-scrollbar { display: none; }
-.nav-tab { padding: 11px 14px; font-size: 0.82rem; font-weight: 600; color: #9cb5bc; white-space: nowrap; border-bottom: 2px solid transparent; transition: color 160ms var(--ease), border-color 160ms var(--ease); }
-.nav-tab:hover { color: #fff; }
-.nav-tab.active { color: #fff; border-bottom-color: var(--teal-bright); }
+.nav-tabs { max-width: 1380px; margin: 0 auto; padding: 2px 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
+.nav-tab { padding: 9px 11px; font-size: 0.79rem; font-weight: 600; color: #9cb5bc; white-space: nowrap; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; transition: color 160ms var(--ease), border-color 160ms var(--ease), background 160ms var(--ease); }
+.nav-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+.nav-tab.active { color: #fff; border-bottom-color: var(--teal-bright); background: rgba(45, 212, 191, 0.08); }
 
 /* Main Layout */
 .main-wrap { max-width: 1380px; margin: 0 auto; padding: 26px 22px 86px; }
@@ -706,7 +705,26 @@ textarea.notes-box { width: 100%; min-height: 115px; border: 1.5px solid var(--b
 @media (max-width: 768px) {
   body { font-size: 16px; }
   input, select, textarea { font-size: 16px !important; }
-  .nav-tab, .pill-btn, .btn-primary, .btn-outline, .play-dest-btn { min-height: 44px; }
+  .pill-btn, .btn-primary, .btn-outline, .play-dest-btn { min-height: 44px; }
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  .nav-tab {
+    padding: 7px 6px;
+    font-size: 0.72rem;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.2;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+  }
   .main-wrap { padding-bottom: 130px; }
   .mobile-dock {
     position: fixed;
