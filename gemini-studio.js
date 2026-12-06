@@ -182,6 +182,7 @@
       <div class="gemini-msg bot">Hi Michael! I know your 25 Jan – 12 Feb 2027 bookings, live music &amp; dance schedules (Ubud &amp; Kuta), walking rings around your stays, Medibank #726000387575 &amp; Gili cash tracker. Ask away!</div>
     </div>
     <div class="gemini-chips">
+      <button type="button" class="gemini-chip" data-gq="Where Locals Eat Top 3">🏠 Where Locals Eat</button>
       <button type="button" class="gemini-chip" data-gq="Tonight's Live Music">🎵 Tonight's Live Music</button>
       <button type="button" class="gemini-chip" data-gq="Steps From My Stay">🚶 Steps From My Stay</button>
       <button type="button" class="gemini-chip" data-gq="Rain Plan Now">☔ Rain Plan Now</button>
@@ -241,6 +242,16 @@
   function offlineAnswer(q) {
     const t = q.toLowerCase();
     const st = getLiveState();
+    if (t.includes("locals eat") || t.includes("local eat") || t.includes("local warung") || t.includes("where locals") || t.includes("top 3")) {
+      const top3 = D.localsEatTop3 || {};
+      const sections = ["ubud", "gilit", "giliair", "kuta"].map(k => {
+        const b = top3[k];
+        if (!b) return "";
+        const items = b.spots.map(s => `${s.rank}. <strong>${s.name}</strong> (${s.walk} · ${s.price})`).join(" · ");
+        return `• <strong>${b.stay} (${b.dates}):</strong> ${items}`;
+      }).filter(Boolean).join("<br/>");
+      return `<strong>🏠 Top 3 Where the Locals Eat (All 4 Main Stays):</strong><br/>${sections}${jumpBtn("food", "Open Locals Eat Top 3")}`;
+    }
     if (t.includes("no mas") || t.includes("cp lounge") || t.includes("jazz") || t.includes("laughing buddha") || t.includes("dance") || t.includes("kecak") || t.includes("legong") || t.includes("music") || t.includes("night") || t.includes("ashtari") || t.includes("surfer") || t.includes("bazar") || t.includes("tonight")) {
       const isKuta = t.includes("kuta") || t.includes("lombok") || t.includes("ashtari") || t.includes("surfer") || t.includes("bazar");
       const dayIndices = isKuta ? [15, 16, 17] : [1, 2, 3, 4];
@@ -324,6 +335,7 @@
         preferredBoat: st.preferredBoat,
         shortlistCount: (st.shortlist || []).length,
         kutaLoops: D.kutaLoops.driverBudget,
+        localsEatTop3: D.localsEatTop3,
         nightlyGuide: Object.fromEntries(Object.entries(EX.nightlyGuide || {}).map(([k, v]) => [k, { base: v.base, headline: v.headline, music: v.music.map(m => `${m.venue} (${m.genre} · ${m.time})`) }])),
         nearbyHubs: Object.fromEntries(Object.entries(EX.nearbyHubs || {}).map(([k, v]) => [k, { anchor: v.anchor, rings: v.rings.map(r => ({ ring: r.ring, spots: r.spots.map(s => s.name) })) }]))
       });

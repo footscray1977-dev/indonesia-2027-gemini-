@@ -435,6 +435,7 @@
         <iframe id="foodGoogleIframe" class="gmap-iframe" style="min-height:320px;border-radius:12px;" title="Food & Markets Map" loading="lazy"></iframe>
       </div>
       <div id="warungGuidePanel" class="card" style="display:none;margin-bottom:18px;background:var(--giliair-card);"></div>
+      <div id="localsEatShowcase" style="margin-bottom:20px;"></div>
       <div id="foodBaseCuratedBox"></div>
       <div class="controls-bar">
         <div class="pill-group" id="foodDestFilters">
@@ -467,6 +468,7 @@
       </div>
       <div class="pill-group" id="foodQuickPills" style="margin-bottom:14px;">
         <button type="button" class="pill-btn active" data-fquick="all">All Spots</button>
+        <button type="button" class="pill-btn" data-fquick="localstop3">🏠 Locals Eat Top 3</button>
         <button type="button" class="pill-btn" data-fquick="coffee">☕ Breakfast &amp; Coffee</button>
         <button type="button" class="pill-btn" data-fquick="warung">🍛 Warung</button>
         <button type="button" class="pill-btn" data-fquick="market">🏮 Markets &amp; Street</button>
@@ -1759,6 +1761,37 @@
         }).join("")}
       </div>
 
+      ${D.localsEatTop3?.[activePlayDest] ? (() => {
+        const le = D.localsEatTop3[activePlayDest];
+        return `
+          <div class="locals-eat-showcase base-${activePlayDest}" style="margin-bottom:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <div>
+                <span class="badge badge-paid">🏠 WHERE THE LOCALS EAT · TOP 3</span>
+                <h3 style="font-family:var(--font-display);margin:6px 0 2px;">Top 3 Local Warungs Near ${le.stay}</h3>
+              </div>
+              <span class="mono" style="font-size:0.78rem;color:var(--ink-muted);">${le.dates} · Cash preferred</span>
+            </div>
+            <div class="grid-3">
+              ${le.spots.map(sp => `
+                <div class="local-spot-row" ${peekAttrs(`Local Top #${sp.rank}`, sp.name, sp.dish, "Distance", sp.dist, "Local Price", sp.price, "Tap Map ↗")}>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                      <span class="badge badge-paid">#${sp.rank} Local Pick</span>
+                      <span class="mono" style="font-size:0.74rem;font-weight:700;">${sp.price}</span>
+                    </div>
+                    <strong style="font-family:var(--font-display);font-size:1.02rem;display:block;margin-bottom:3px;">${sp.name}</strong>
+                    <div style="font-size:0.77rem;color:var(--ink-muted);margin-bottom:4px;">📍 ${sp.dist}</div>
+                    <div style="font-size:0.81rem;">${sp.dish}</div>
+                  </div>
+                  <a href="${sp.map}" target="_blank" rel="noopener" class="btn-outline" style="align-self:flex-start;padding:5px 11px;font-size:0.74rem;margin-top:6px;">Google Map ↗</a>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      })() : ""}
+
       <div class="sec-head">
         <div>
           <h3>Recommended Food, Coffee &amp; Street Eats Here</h3>
@@ -2046,6 +2079,14 @@
               <strong style="font-family:var(--font-display);font-size:1.08rem;">Eats &amp; Coffee for ${d.base.toUpperCase()}</strong>
               <button type="button" class="btn-outline" id="studioJumpFoodBtn">See All ${d.base.toUpperCase()} Food →</button>
             </div>
+            ${D.localsEatTop3?.[d.base] ? `
+              <div style="background:var(--surface-alt);border:1px solid var(--border-strong);border-left:4px solid var(--ubud);border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+                <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">🏠 Top 3 Where Locals Eat Near Your Stay (${D.localsEatTop3[d.base].stay}):</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  ${D.localsEatTop3[d.base].spots.map(sp => `<a href="${sp.map}" target="_blank" rel="noopener" class="g-pill"><strong>#${sp.rank} ${sp.name}</strong> · ${sp.price} ↗</a>`).join("")}
+                </div>
+              </div>
+            ` : ""}
             <div class="grid-3">
               ${nearbyFoods.map(f => `
                 <div style="background:var(--surface-alt);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;">
@@ -2893,6 +2934,7 @@
       else if (foodDest !== "all" && item.dest !== foodDest) return false;
       if (foodCat !== "all" && item.cat !== foodCat) return false;
       if (foodTier !== "all" && getTier(item) !== foodTier) return false;
+      if (foodQuick === "localstop3" && !item.localTop3) return false;
       if (foodQuick === "coffee" && item.cat !== "Coffee" && item.cat !== "Bakery") return false;
       if (foodQuick === "warung" && item.cat !== "Warung") return false;
       if (foodQuick === "market" && item.cat !== "Market" && item.cat !== "Street") return false;
@@ -2919,6 +2961,49 @@
 
   function renderFood() {
     document.getElementById("shortlistCount").textContent = state.shortlist.length;
+    const localsBox = document.getElementById("localsEatShowcase");
+    if (localsBox && D.localsEatTop3) {
+      const baseKeys = ["ubud", "gilit", "giliair", "kuta"].filter(k => foodDest === "all" || foodDest === k);
+      if (!baseKeys.length || foodDest === "shortlist" || foodDest === "gilimeno") {
+        localsBox.innerHTML = "";
+      } else {
+        localsBox.innerHTML = `
+          <div class="locals-eat-showcase">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <div>
+                <span class="badge badge-paid">🏠 WHERE THE LOCALS EAT · 4 MAIN STAYS</span>
+                <h3 style="font-family:var(--font-display);margin:6px 0 2px;font-size:1.25rem;">Top 3 Local Warungs Near Each of Your 4 Stays</h3>
+                <p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">Authentic, high-turnover local kitchens within easy reach of Artini 2, Manta Dive, Mowie's &amp; Oasis Dune Villas.</p>
+              </div>
+            </div>
+            <div class="grid-${baseKeys.length === 1 ? "1" : "2"}">
+              ${baseKeys.map(bk => {
+                const grp = D.localsEatTop3[bk];
+                return `
+                  <div class="locals-base-card base-${bk}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                      <span class="badge badge-${bk}">${bk.toUpperCase()} · ${grp.dates}</span>
+                      <span style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);">${grp.stay}</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                      ${grp.spots.map(sp => `
+                        <div class="local-spot-row" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;">
+                          <div style="min-width:0;">
+                            <div style="font-weight:700;font-size:0.9rem;"><span class="mono" style="color:var(--${bk});">#${sp.rank}</span> ${sp.name} <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">· ${sp.price}</span></div>
+                            <div style="font-size:0.77rem;color:var(--ink-muted);">📍 ${sp.dist} — ${sp.dish}</div>
+                          </div>
+                          <a href="${sp.map}" target="_blank" rel="noopener" class="btn-outline" style="padding:4px 10px;font-size:0.73rem;flex-shrink:0;">Map ↗</a>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+    }
     const curatedBox = document.getElementById("foodBaseCuratedBox");
     if (curatedBox) {
       const cp = EX.playCuratedPicks?.[foodDest];
@@ -2954,8 +3039,9 @@
           </div>
           <div class="food-body">
             <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
                 <span class="badge badge-${f.dest === "gilimeno" ? "gilit" : f.dest}">${f.dest.toUpperCase()} · ${f.cat}</span>
+                ${f.localTop3 ? `<span class="badge badge-paid">🏠 Local Top #${f.localTop3}</span>` : ""}
                 <span class="mono" style="font-size:0.74rem;font-weight:700;">${f.budget}</span>
               </div>
               <h4 style="font-family:var(--font-display);font-size:1.1rem;margin:0 0 3px;">${f.name}</h4>
