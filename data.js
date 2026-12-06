@@ -53,6 +53,8 @@ window.TRIP_DATA = {
       propertyUrl: "https://www.booking.com/hotel/id/artini-2.html",
       mapUrl: "https://www.google.com/maps/search/?api=1&query=Artini+2+Cottage+Ubud",
       coords: "-8.5153, 115.2636",
+      phone: "+62 361 975689",
+      contactNote: "Landline reception; message via Booking.com app or call for after-midnight 25 Jan check-in.",
       atms: [
         { name: "Maybank ATM KCP Ubud", note: "4 min walk (300 m) south on Jl. Hanoman · 24h listed", gmaps: "https://www.google.com/maps/search/?api=1&query=Maybank+ATM+KCP+Ubud", amaps: "https://maps.apple.com/?q=Maybank%20ATM%20KCP%20Ubud" },
         { name: "BCA ATM · Jalan Hanoman", note: "Bank-operated alternative on Jl. Hanoman", gmaps: "https://www.google.com/maps/search/?api=1&query=BCA+ATM+Jalan+Hanoman+Ubud", amaps: "https://maps.apple.com/?q=BCA%20ATM%20Jalan%20Hanoman%20Ubud" },
@@ -78,6 +80,10 @@ window.TRIP_DATA = {
       propertyUrl: "https://manta-dive.com/manta-dive-resort-gili-trawangan/",
       mapUrl: "https://www.google.com/maps/search/?api=1&query=Manta+Dive+Gili+Trawangan+Resort",
       coords: "-8.3526, 116.0445",
+      whatsapp: "+62 812-3788-9378",
+      phone: "+62 812-3788-9378",
+      email: "bookings@manta-dive.com",
+      contactNote: "WhatsApp for check-in, harbour luggage & dive/snorkel bookings.",
       atms: [
         { name: "ATM CIMB Niaga 7Mart Gili T", note: "3 min walk (210 m) south on east-side main strip", gmaps: "https://www.google.com/maps/search/?api=1&query=ATM+CIMB+Niaga+7Mart+Gili+Trawangan", amaps: "https://maps.apple.com/?q=ATM%20CIMB%20Niaga%207Mart%20Gili%20Trawangan" },
         { name: "ATM Mandiri Gili Trawangan", note: "Main strip alternative", gmaps: "https://www.google.com/maps/search/?api=1&query=ATM+Mandiri+Gili+Trawangan", amaps: "https://maps.apple.com/?q=ATM%20Mandiri%20Gili%20Trawangan" },
@@ -103,6 +109,10 @@ window.TRIP_DATA = {
       propertyUrl: "https://mowiesgiliair.com/bungalow/deluxe-studio",
       mapUrl: "https://www.google.com/maps/search/?api=1&query=Mowies+Gili+Air",
       coords: "-8.3621, 116.0772",
+      whatsapp: "+62 812-3665-7225",
+      manageWhatsapp: "+62 819-9901-1330",
+      phone: "+62 812-3665-7225",
+      contactNote: "WhatsApp +62 812-3665-7225 (stay & restaurant) or +62 819-9901-1330 (manage booking).",
       atms: [
         { name: "ATM Mandiri MTR HT Ocean5", note: "9 min walk (650 m) near southern harbour · 24h listed", gmaps: "https://www.google.com/maps/search/?api=1&query=ATM+Mandiri+MTR+HT+OCEAN5BUNGALOW+Gili+Air", amaps: "https://maps.apple.com/?q=ATM%20Mandiri%20MTR%20HT%20OCEAN5BUNGALOW%20Gili%20Air" },
         { name: "CIMB Niaga ATM · Gili Air Harbour", note: "Harbour area alternative", gmaps: "https://www.google.com/maps/search/?api=1&query=CIMB+Niaga+ATM+Gili+Air+Harbour", amaps: "https://maps.apple.com/?q=CIMB%20Niaga%20ATM%20Gili%20Air%20Harbour" },
@@ -128,6 +138,9 @@ window.TRIP_DATA = {
       propertyUrl: "https://www.oasisdunevillas.com/room/villa-single-1-bedroom?info%5Barrival_date%5D=09%2F02%2F2027&info%5Bdeparture_date%5D=12%2F02%2F2027",
       mapUrl: "https://www.google.com/maps/search/?api=1&query=Oasis+Dune+Villas+Kuta+Lombok",
       coords: "-8.885528, 116.273083",
+      whatsapp: "+62 823-2671-2775",
+      phone: "+62 823-2671-2775",
+      contactNote: "WhatsApp reception to confirm IDR 2,175,000 balance due date & driver arrival.",
       atms: [
         { name: "ATM Maybank Matcha Spa", note: "5 min walk (400 m) on Jl. Raya Kuta · Closes ~19:30!", gmaps: "https://www.google.com/maps/search/?api=1&query=ATM+Maybank+Matcha+Spa+Kuta+Lombok", amaps: "https://maps.apple.com/?q=ATM%20Maybank%20Matcha%20Spa%20Kuta%20Lombok" },
         { name: "ATM Mandiri · Jl Raya Kuta", note: "Farther along Jl. Raya Kuta", gmaps: "https://www.google.com/maps/search/?api=1&query=ATM+Mandiri+Jl+Raya+Kuta+Lombok", amaps: "https://maps.apple.com/?q=ATM%20Mandiri%20Jl%20Raya%20Kuta%20Lombok" },
@@ -149,7 +162,12 @@ window.TRIP_DATA = {
       baggage: "7 kg carry-on · 20 kg checked · Meal included",
       status: "Booked",
       note: "Cairns is 2 hours ahead of Bali (WITA UTC+8). Prearrange driver for late-night / after-midnight check-in at Artini 2 Cottage.",
-      url: "https://www.jetstar.com/au/en/check-in"
+      url: "https://www.jetstar.com/au/en/check-in",
+      phoneAu: "131 538",
+      phoneId: "00180 3852 9779",
+      phoneOverseas: "+61 3 9645 5999",
+      contactUrl: "https://www.jetstar.com/au/en/help/contact-numbers",
+      contactNote: "No WhatsApp — 24/7 phone (131 538 AU / +61 3 9645 5999 overseas) or Live Chat."
     },
     {
       id: "8b5257",
@@ -163,7 +181,11 @@ window.TRIP_DATA = {
       baggage: "Check ticket — do NOT assume 20 kg transfers automatically",
       status: "Booked · AUD 77.00",
       note: "Booked via Booking.com (23 Nov 2026). Leaves a 5h 35m scheduled connection gap before JQ91. Separate tickets = no protected connection; collect bags & re-check in.",
-      url: "https://www.transnusa.co.id/en/products/baggage"
+      url: "https://www.transnusa.co.id/en/products/baggage",
+      whatsapp: "+62 21 6310888",
+      phone: "+62 21 6310888",
+      contactUrl: "https://www.transnusa.co.id/en/contact",
+      contactNote: "Official Call & WhatsApp +62 21 6310888 (09:00–17:00 WIB Jakarta Time)."
     },
     {
       id: "jq91",
@@ -177,7 +199,12 @@ window.TRIP_DATA = {
       baggage: "1 carry-on item · 20 kg checked · Meal included",
       status: "Booked",
       note: "Target international check-in at 20:10 (3 hours prior). Covered by Medibank International Comprehensive Policy #726000387575 through 14 Feb 2027 (+1 extra buffer day).",
-      url: "https://www.jetstar.com/au/en/help/baggage-transfers"
+      url: "https://www.jetstar.com/au/en/help/baggage-transfers",
+      phoneAu: "131 538",
+      phoneId: "00180 3852 9779",
+      phoneOverseas: "+61 3 9645 5999",
+      contactUrl: "https://www.jetstar.com/au/en/help/contact-numbers",
+      contactNote: "No WhatsApp — 24/7 phone (+61 3 9645 5999 overseas / 00180 3852 9779 ID) or Live Chat."
     }
   ],
 
@@ -190,8 +217,22 @@ window.TRIP_DATA = {
     traveller: "Michael Stewart (age 49 · QLD)",
     email: "michaelrstewart@yahoo.com",
     supportPhone: "1300 637 323",
-    note: "Includes an extra buffer day on 14 Feb 2027 after 13 Feb Cairns arrival."
+    enquiriesAu: "1300 362 544",
+    enquiriesOverseas: "+61 2 8907 5020",
+    emergencyOverseas: "+61 2 8907 5672",
+    contactUrl: "https://www.medibank.com.au/travel-insurance/contact/",
+    note: "Includes an extra buffer day on 14 Feb 2027 after 13 Feb Cairns arrival. No WhatsApp for Travel Insurance — use 24/7 phone."
   },
+
+  banks: [
+    {
+      name: "ANZ Bank Australia",
+      lostCardAu: "1800 033 844",
+      lostCardOverseas: "+61 3 8699 6955",
+      contactUrl: "https://www.anz.com.au/support/online-banking/manage-your-card/lost-stolen-card/",
+      note: "No WhatsApp — use 'Message Us' in the ANZ App or 24/7 overseas phone (+61 3 8699 6955, reverse charge via landline operator)."
+    }
+  ],
 
   airportDayTimeline: [
     { time: "14:00", title: "Target Oasis Dune Villas pickup", detail: "Driver to confirm. Allow 45–60 min road buffer to Lombok International Airport (LOP)." },
@@ -231,19 +272,19 @@ window.TRIP_DATA = {
       pickNote: "Planning pick: Compare BlueWater Express 10:15 (relaxed ~07:15 Ubud pickup, AUD 84.50 / IDR 859k) vs Ekajaya MATRA 09:00 (earlier 10:30 Gili T arrival, AUD 53.06 / IDR 650k) vs SEMYAone 08:30 (IDR 400k / 450k w/ transport).",
       sailings: [
         { operator: "Wahana Virendra", vessel: "Wahana Virendra", dep: "08:30", arr: "10:00", dur: "1h 30m", aud: 40.82, idr: null, note: "Planning only · SEMYAone 08:30 slot", url: "https://wahanavirendra.co.id/" },
-        { operator: "Gili Gili Fast Boat", vessel: "Gili Gili", dep: "08:30", arr: "10:00", dur: "1h 30m", aud: 44.90, idr: null, note: "Planning only", url: "https://www.giligilifastboat.com/" },
-        { operator: "SEMYAone", vessel: "Direct Gili T", dep: "08:30", arr: "10:00", dur: "1h 30m", aud: null, idr: 400000, note: "IDR 400k / 450k w/ hotel transport", url: "https://semayaone.com/" },
-        { operator: "Ekajaya Fast Ferry", vessel: "Ekajaya · MATRA", dep: "09:00", arr: "10:30", dur: "1h 30m", aud: 53.06, idr: 650000, note: "Planning target · Early arrival", url: "https://ekajayafastferry.com/" },
-        { operator: "Wijaya Tramena", vessel: "Wijaya Tramena", dep: "09:00", arr: "10:30", dur: "1h 30m", aud: 36.74, idr: null, note: "Lowest AUD morning quote", url: "https://www.wijayaperkasa.com/" },
-        { operator: "Gili Gili Fast Boat", vessel: "Gili Gili", dep: "10:00", arr: "11:30", dur: "1h 30m", aud: 44.90, idr: null, note: "Planning only", url: "https://www.giligilifastboat.com/" },
-        { operator: "BlueWater Express", vessel: "BlueWater Express", dep: "10:15", arr: "11:45", dur: "1h 30m", aud: 84.50, idr: 859000, note: "Planning target · Relaxed Ubud start (~07:15 pickup)", url: "https://bluewater-express.com/" },
-        { operator: "D'Camel Fast Ferry", vessel: "D'Camel", dep: "10:30", arr: "12:00", dur: "1h 30m", aud: 38.79, idr: null, note: "Planning only", url: "https://dcamelfastferry.com/" },
-        { operator: "Wijaya Perkasa", vessel: "Wijaya Perkasa", dep: "11:30", arr: "13:00", dur: "1h 30m", aud: 36.74, idr: null, note: "Planning only", url: "https://www.wijayaperkasa.com/" },
-        { operator: "Wijaya Tramena", vessel: "Wijaya Tramena", dep: "11:30", arr: "13:00", dur: "1h 30m", aud: 36.74, idr: null, note: "Planning only", url: "https://www.wijayaperkasa.com/" },
-        { operator: "Ekajaya Fast Ferry", vessel: "Ekajaya · PATRA", dep: "13:00", arr: "14:45", dur: "1h 45m", aud: 53.06, idr: 650000, note: "Afternoon slot · planning only", url: "https://ekajayafastferry.com/" },
+        { operator: "Gili Gili Fast Boat", vessel: "Gili Gili", dep: "08:30", arr: "10:00", dur: "1h 30m", aud: 44.90, idr: null, note: "Planning only", url: "https://www.giligilifastboat.com/", whatsapp: "+62 8180 8588 777" },
+        { operator: "SEMYAone", vessel: "Direct Gili T", dep: "08:30", arr: "10:00", dur: "1h 30m", aud: null, idr: 400000, note: "IDR 400k / 450k w/ hotel transport", url: "https://semayaone.com/", whatsapp: "+62 821-4430-4858" },
+        { operator: "Ekajaya Fast Ferry", vessel: "Ekajaya · MATRA", dep: "09:00", arr: "10:30", dur: "1h 30m", aud: 53.06, idr: 650000, note: "Planning target · Early arrival", url: "https://ekajayafastferry.com/", whatsapp: "+62 811-3705-336" },
+        { operator: "Wijaya Tramena", vessel: "Wijaya Tramena", dep: "09:00", arr: "10:30", dur: "1h 30m", aud: 36.74, idr: null, note: "Lowest AUD morning quote", url: "https://www.wijayaperkasa.com/", whatsapp: "+62 851 2105 6689" },
+        { operator: "Gili Gili Fast Boat", vessel: "Gili Gili", dep: "10:00", arr: "11:30", dur: "1h 30m", aud: 44.90, idr: null, note: "Planning only", url: "https://www.giligilifastboat.com/", whatsapp: "+62 8180 8588 777" },
+        { operator: "BlueWater Express", vessel: "BlueWater Express", dep: "10:15", arr: "11:45", dur: "1h 30m", aud: 84.50, idr: 859000, note: "Planning target · Relaxed Ubud start (~07:15 pickup)", url: "https://bluewater-express.com/", whatsapp: "+62 811-3812-0199" },
+        { operator: "D'Camel Fast Ferry", vessel: "D'Camel", dep: "10:30", arr: "12:00", dur: "1h 30m", aud: 38.79, idr: null, note: "Planning only", url: "https://dcamelfastferry.com/", whatsapp: "+62 813-3951-5837" },
+        { operator: "Wijaya Perkasa", vessel: "Wijaya Perkasa", dep: "11:30", arr: "13:00", dur: "1h 30m", aud: 36.74, idr: null, note: "Planning only", url: "https://www.wijayaperkasa.com/", whatsapp: "+62 851 2105 6689" },
+        { operator: "Wijaya Tramena", vessel: "Wijaya Tramena", dep: "11:30", arr: "13:00", dur: "1h 30m", aud: 36.74, idr: null, note: "Planning only", url: "https://www.wijayaperkasa.com/", whatsapp: "+62 851 2105 6689" },
+        { operator: "Ekajaya Fast Ferry", vessel: "Ekajaya · PATRA", dep: "13:00", arr: "14:45", dur: "1h 45m", aud: 53.06, idr: 650000, note: "Afternoon slot · planning only", url: "https://ekajayafastferry.com/", whatsapp: "+62 811-3705-336" },
         { operator: "Wahana Virendra", vessel: "Wahana Virendra", dep: "13:15", arr: "16:00", dur: "2h 45m", aud: 40.82, idr: null, note: "Longer crossing", url: "https://wahanavirendra.co.id/" },
-        { operator: "SEMYAone", vessel: "Direct Gili T", dep: "13:20", arr: "16:00", dur: "2h 40m", aud: null, idr: 400000, note: "IDR 400k / 450k w/ transport", url: "https://semayaone.com/" },
-        { operator: "Wijaya Tramena", vessel: "Wijaya Tramena", dep: "13:30", arr: "15:00", dur: "1h 30m", aud: 36.74, idr: null, note: "Planning only", url: "https://www.wijayaperkasa.com/" }
+        { operator: "SEMYAone", vessel: "Direct Gili T", dep: "13:20", arr: "16:00", dur: "2h 40m", aud: null, idr: 400000, note: "IDR 400k / 450k w/ transport", url: "https://semayaone.com/", whatsapp: "+62 821-4430-4858" },
+        { operator: "Wijaya Tramena", vessel: "Wijaya Tramena", dep: "13:30", arr: "15:00", dur: "1h 30m", aud: 36.74, idr: null, note: "Planning only", url: "https://www.wijayaperkasa.com/", whatsapp: "+62 851 2105 6689" }
       ]
     },
     leg2: {
@@ -272,8 +313,8 @@ window.TRIP_DATA = {
       targetRange: "IDR 1,200,000 – 1,600,000 total (2 core days, ~IDR 600k–800k/day)",
       provisionalAllowance: "IDR 1,800,000 (incl. parking, beach entries & buffer)",
       benchmarks: [
-        { name: "GumilangTour (indicative market)", price: "IDR 500k–900k / vehicle (8–10h)", note: "2 days: IDR 1.0M–1.8M. Confirm fuel inclusion.", url: "https://gumilangtour.com/articles/how-much-does-a-private-driver-cost-in-lombok" },
-        { name: "Feel Lombok (8h advertised)", price: "IDR 780k basic / 845k fluent English", note: "Petrol excluded · Overtime IDR 50k/hr beyond 8h.", url: "https://feel-lombok.com/transport/" }
+        { name: "GumilangTour (indicative market)", price: "IDR 500k–900k / vehicle (8–10h)", note: "2 days: IDR 1.0M–1.8M. Confirm fuel inclusion.", url: "https://gumilangtour.com/articles/how-much-does-a-private-driver-cost-in-lombok", whatsapp: "+62 822-3705-8626" },
+        { name: "Feel Lombok (8h advertised)", price: "IDR 780k basic / 845k fluent English", note: "Petrol excluded · Overtime IDR 50k/hr beyond 8h.", url: "https://feel-lombok.com/transport/", phone: "+62 895-1762-8438" }
       ]
     },
     east: {
@@ -403,7 +444,7 @@ window.TRIP_DATA = {
       { name: "Campuhan Ridge Walk", coords: "-8.5038,115.2547", note: "Accessible green ridge escape; bring water & grippy shoes." },
       { name: "ARMA Museum & Gardens", coords: "-8.5218,115.2654", note: "Balinese painting & gardens; great rain-day anchor." },
       { name: "Gunung Kawi Tampaksiring", coords: "-8.4231,115.3125", note: "Rock-cut shrines in river valley (driver needed; many stairs)." },
-      { name: "Ayung River rafting (Sobek)", coords: "-8.4835,115.2422", note: "Active jungle river day with arranged pickup." },
+      { name: "Ayung River rafting (Sobek)", coords: "-8.4835,115.2422", note: "Active jungle river day with arranged pickup.", whatsapp: "+62 819-1177-5396" },
       { name: "Tegallalang Rice Terrace", coords: "-8.4312,115.2792", note: "Busy/touristy option; quieter walks like Sweet Orange preferred." },
       { name: "Tirta Empul Water Temple", coords: "-8.4150,115.3150", note: "Sacred water temple; follow sarong/cover-up rules." },
       { name: "Goa Gajah Elephant Cave", coords: "-8.5247,115.2624", note: "Historic cave & bathing pools." },
@@ -411,26 +452,26 @@ window.TRIP_DATA = {
       { name: "Saraswati Temple", coords: "-8.5068,115.2625", note: "Lotus pond temple in central Ubud." }
     ],
     gilit: [
-      { name: "Manta Dive reef & turtle trips", coords: "-8.3518,116.0386", note: "Guided dives or snorkels right from your resort." },
+      { name: "Manta Dive reef & turtle trips", coords: "-8.3518,116.0386", note: "Guided dives or snorkels right from your resort.", whatsapp: "+62 812-3788-9378" },
       { name: "North & west sunset cycle loop", coords: "-8.3425,116.0315", note: "Bike ~IDR 50k/24h; bring lights for return after sunset." },
-      { name: "Gili Eco Trust Biorock snorkel", coords: "-8.3551,116.0421", note: "1.5h guided coral-restoration snorkel tour." },
+      { name: "Gili Eco Trust Biorock snorkel", coords: "-8.3551,116.0421", note: "1.5h guided coral-restoration snorkel tour.", whatsapp: "+62 813-3960-0553" },
       { name: "Pasar Seni night market", coords: "-8.3531,116.0434", note: "Harbour-side evening food stalls." },
       { name: "Sama Sama live reggae", coords: "-8.3534,116.0428", note: "1 min walk (51 m) from Manta Dive." },
       { name: "Gili T Turtle-Point snorkel", coords: "-8.3497,116.0515", note: "Northeast drift snorkel when tide & current suit." },
       { name: "South-east sunrise swim", coords: "-8.3545,116.0439", note: "Early morning dip on east coast." },
-      { name: "Gili Cooking Classes", coords: "-8.3495,116.0432", note: "2–3h shared hands-on Indonesian cooking." },
+      { name: "Gili Cooking Classes", coords: "-8.3495,116.0432", note: "2–3h shared hands-on Indonesian cooking.", whatsapp: "+62 819-7735-7244" },
       { name: "Sunset Point", coords: "-8.3425,116.0345", note: "West-coast golden hour & The Exile bar." },
       { name: "Harbour & east beachfront walk", coords: "-8.3526,116.0435", note: "Paved east promenade." }
     ],
     giliair: [
-      { name: "Mowie's sunset sessions", coords: "-8.3631,116.0774", note: "Southwest sunset drinks & acoustic sessions." },
+      { name: "Mowie's sunset sessions", coords: "-8.3631,116.0774", note: "Southwest sunset drinks & acoustic sessions.", whatsapp: "+62 812-3665-7225" },
       { name: "Blue Marlin Dive / Sunset Reef", coords: "-8.3615,116.0758", note: "Local dive/snorkel operator option." },
       { name: "Central village lanes walk", coords: "-8.3578,116.0821", note: "Wear shirt inland; respect Ramadan rhythm." },
-      { name: "Pituq Café creative workshop", coords: "-8.3588,116.0819", note: "Canvas painting & creative afternoon." },
+      { name: "Pituq Café creative workshop", coords: "-8.3588,116.0819", note: "Canvas painting & creative afternoon.", whatsapp: "+62 822-6641-4918" },
       { name: "Gili Meno crossing & statues", coords: "-8.3489,116.0588", note: "Optional day hop across the strait." },
       { name: "Gili Air sunrise point", coords: "-8.3550,116.0850", note: "East-coast sunrise toward Rinjani." },
       { name: "East-reef snorkel", coords: "-8.3590,116.0840", note: "Best at higher tide with water shoes." },
-      { name: "Gili Air cooking class", coords: "-8.3598,116.0818", note: "Shared rainy-afternoon option." },
+      { name: "Gili Air cooking class", coords: "-8.3598,116.0818", note: "Shared rainy-afternoon option.", whatsapp: "+62 859-6416-5582" },
       { name: "Optional Senaru waterfall day", coords: "-8.3602,116.0805", note: "9–10h mainland trip (from IDR 850k pp, min 2 pax)." },
       { name: "Gili Lumbung evening option", coords: "-8.3618,116.0762", note: "2 min walk (150 m) from Mowie's." }
     ],
@@ -492,15 +533,25 @@ window.TRIP_DATA = {
   ],
 
   emergency: [
-    { label: "Medibank 24/7 Travel Support", number: "1300 637 323", note: "Policy #726000387575 · International Comprehensive (25 Jan – 14 Feb 2027)" },
+    { label: "Medibank 24/7 Overseas Emergency", number: "+61 2 8907 5672", note: "Policy #726000387575 · Reverse charge via operator · AU: 1300 637 323" },
+    { label: "ANZ 24/7 Lost / Stolen Card (Overseas)", number: "+61 3 8699 6955", note: "Also in-app 'Message Us' in ANZ App · AU: 1800 033 844" },
     { label: "Indonesia Police", number: "110 or 112", note: "Ask hotel staff to call if local SIM blocks shortcodes" },
     { label: "Medical / Ambulance", number: "119 / 118", note: "Fire: 113" },
     { label: "Australian 24h Consular Emergency", number: "+61 2 6261 3305", note: "Consular assistance (not an ambulance)" },
     { label: "Australian Consulate-General Bali", number: "+62 361 2000 100", note: "Denpasar, Bali" },
-    { label: "Ubud · Toya Medika Clinic", number: "+62 361 978078", note: "Jl. Raya Pengosekan No. 36" },
-    { label: "Gili T · Gili Emergency", number: "+62 823 1211 2112", note: "Gili Trawangan branch" },
-    { label: "Gili Air · Gili Emergency", number: "+62 821 6211 2112", note: "Gili Air branch" },
-    { label: "Kuta Lombok · Kuta Emergency (24/7)", number: "+62 811 3800 0087", note: "Jl. Raya Kuta Mong II, Pujut" }
+    { label: "Ubud · Toya Medika Clinic", number: "+62 361 978078", whatsapp: "+62 895-3865-57910", note: "Jl. Raya Pengosekan No. 36 · Mobile/WhatsApp +62 895-3865-57910" },
+    { label: "Gili T · Gili Emergency", number: "+62 823 1211 2112", whatsapp: "+62 823-1211-2112", note: "Gili Trawangan branch · 24/7 Call & WhatsApp" },
+    { label: "Gili Air · Gili Emergency", number: "+62 821 6211 2112", whatsapp: "+62 821-6211-2112", note: "Gili Air branch · 24/7 Call & WhatsApp" },
+    { label: "Kuta Lombok · Kuta Emergency (24/7)", number: "+62 811 3800 0087", whatsapp: "+62 811-3800-0087", note: "Jl. Raya Kuta Mong II, Pujut · 24/7 Call & WhatsApp" }
+  ],
+
+  tourContacts: [
+    { name: "Casa Luna Cooking School (Ubud)", whatsapp: "+62 813-3823-9921", phone: "+62 361 977 409", note: "Day 5 optional shared Balinese cooking class & market tour" },
+    { name: "Bali Sobek Rafting (Ayung River)", whatsapp: "+62 819-1177-5396", note: "Day 4 optional Ayung River rafting with Ubud pickup" },
+    { name: "Gili Eco Trust (Biorock Snorkel)", whatsapp: "+62 813-3960-0553", note: "Day 9 Biorock coral-restoration eco-snorkel (info@giliecotrust.com)" },
+    { name: "Gili Cooking Classes (Gili T)", whatsapp: "+62 819-7735-7244", note: "Day 10 optional shared cooking class on Gili Trawangan" },
+    { name: "Gili Cooking Classes (Gili Air)", whatsapp: "+62 859-6416-5582", note: "Day 15 optional cooking class near Gili Air harbour" },
+    { name: "Pituq Café & Workshops (Gili Air)", whatsapp: "+62 822-6641-4918", note: "Day 13 creative workshop & plant-based café" }
   ],
 
   phrases: [

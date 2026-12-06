@@ -880,4 +880,47 @@ textarea.notes-box { width: 100%; min-height: 115px; border: 1.5px solid var(--b
   .back-to-top-btn { left: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); }
 }
 
+/* Click-to-Chat WhatsApp & Phone Buttons */
+.btn-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #128c7e;
+  color: #fff !important;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid #0e7266;
+  transition: background 150ms var(--ease), transform 150ms var(--ease);
+  white-space: nowrap;
+}
+.btn-wa:hover { background: #0e7266; text-decoration: none; transform: translateY(-1px); }
+
+.btn-tel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-alt);
+  color: var(--ink-text) !important;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+.btn-tel:hover { background: var(--surface); border-color: var(--ink-dark); text-decoration: none; }
+
+.contact-dir-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 

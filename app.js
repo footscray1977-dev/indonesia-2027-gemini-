@@ -37,6 +37,18 @@
     return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=${satellite ? "k" : "m"}&z=${zoom}&ie=UTF8&iwloc=&output=embed`;
   }
 
+  function waLink(phone, prefillText = "") {
+    const digits = String(phone || "").replace(/\D/g, "");
+    if (!digits) return "";
+    return prefillText
+      ? `https://wa.me/${digits}?text=${encodeURIComponent(prefillText)}`
+      : `https://wa.me/${digits}`;
+  }
+
+  function telLink(phone) {
+    return `tel:${String(phone || "").replace(/[^+\d]/g, "")}`;
+  }
+
   document.getElementById("appRoot").innerHTML = `
   <header class="topbar">
     <div class="topbar-inner">
@@ -514,6 +526,7 @@
           </ul>
         </div>
       </div>
+      <div id="contactsDirectoryCard" class="card" style="margin-bottom:22px;background:var(--gilit-card);"></div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
           <h3 style="margin:0;font-family:var(--font-display);">Interactive Packing Checklist</h3>
@@ -1126,7 +1139,7 @@
     const stay = D.stays.find(s => s.id === activePlayDest);
     const acts = activePlayDest === "gilimeno"
       ? D.giliMeno.lounges.map(l => ({ id: `pm-${l.name}`, name: l.name, note: `${l.coast} · ${l.spend} · ${l.desc}`, query: `${l.name} Gili Meno`, gmaps: l.map, amaps: l.map, cat: "Beach Lounge" }))
-      : (D.topActivities[activePlayDest] || []).map((a, i) => ({ id: `pa-${activePlayDest}-${i}`, name: a.name, note: a.note, query: a.coords, gmaps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.coords)}`, amaps: `https://maps.apple.com/?q=${encodeURIComponent(a.coords)}`, cat: `Top #${i + 1} Play` }));
+      : (D.topActivities[activePlayDest] || []).map((a, i) => ({ id: `pa-${activePlayDest}-${i}`, name: a.name, note: a.note, whatsapp: a.whatsapp, query: a.coords, gmaps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.coords)}`, amaps: `https://maps.apple.com/?q=${encodeURIComponent(a.coords)}`, cat: `Top #${i + 1} Play` }));
     const foods = D.food.filter(f => f.dest === activePlayDest);
     const videos = EX.videos.filter(v => v.base === activePlayDest || (activePlayDest === "gilimeno" && v.youtubeId === "BkzWRDvgzBk"));
 
@@ -1155,7 +1168,11 @@
               ${m.tips.map(t => `<li>${t}</li>`).join("")}
             </ul>
           </div>
-          ${stay ? `<a href="${stay.propertyUrl}" target="_blank" rel="noopener" class="quick-action-btn"><span>Open Stay Booking Page</span><span>↗</span></a>` : ""}
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${stay?.whatsapp ? `<a href="${waLink(stay.whatsapp, `Hi ${stay.name}, I'm Michael Stewart checking in ${stay.dates}.`)}" target="_blank" rel="noopener" class="btn-wa" style="justify-content:center;padding:9px 14px;">💬 WhatsApp ${stay.name.split("·")[0].trim()} ↗</a>` : ""}
+            ${stay && !stay.whatsapp && stay.phone ? `<a href="${telLink(stay.phone)}" class="quick-action-btn"><span>📞 Call ${stay.phone}</span><span>→</span></a>` : ""}
+            ${stay ? `<a href="${stay.propertyUrl}" target="_blank" rel="noopener" class="quick-action-btn"><span>Open Stay Booking Page</span><span>↗</span></a>` : ""}
+          </div>
         </div>
       </div>
 
@@ -1236,10 +1253,11 @@
                   <p style="font-size:0.86rem;color:var(--ink-muted);margin:0;">${a.note}</p>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap;">
-                  <div style="display:flex;gap:8px;font-size:0.78rem;">
+                  <div style="display:flex;gap:8px;align-items:center;font-size:0.78rem;flex-wrap:wrap;">
                     <a href="${a.gmaps}" target="_blank" rel="noopener">Maps ↗</a>
                     <a href="${gImgUrl}" target="_blank" rel="noopener">Photos ↗</a>
                     <a href="${a.amaps}" target="_blank" rel="noopener">Apple ↗</a>
+                    ${a.whatsapp ? `<a href="${waLink(a.whatsapp, `Hi, I'm Michael Stewart asking about ${a.name} (${m.dates}).`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:4px 9px;font-size:0.72rem;">💬 WhatsApp ↗</a>` : ""}
                   </div>
                   <button type="button" class="shortlist-btn ${isSaved ? "saved" : ""}" data-save-play="${a.id}">${isSaved ? "In Plan ★" : "+ Save"}</button>
                 </div>
@@ -1846,10 +1864,14 @@
               </ul>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+              ${s.whatsapp ? `<a href="${waLink(s.whatsapp, `Hi ${s.name}, I'm Michael Stewart, arriving ${s.dates}.`)}" target="_blank" rel="noopener" class="btn-wa">💬 WhatsApp Stay ↗</a>` : ""}
+              ${s.manageWhatsapp ? `<a href="${waLink(s.manageWhatsapp, `Hi Mowie's, managing my Deluxe Studio booking (4–9 Feb 2027) for Michael Stewart.`)}" target="_blank" rel="noopener" class="btn-wa" style="background:#0f573c;border-color:#0b422d;">💬 Manage ↗</a>` : ""}
+              ${!s.whatsapp && s.phone ? `<a href="${telLink(s.phone)}" class="btn-tel">📞 Call ${s.phone}</a>` : ""}
               <a href="${s.propertyUrl}" target="_blank" rel="noopener" class="btn-primary">Property Page ↗</a>
               <a href="${s.mapUrl}" target="_blank" rel="noopener" class="btn-outline">Google Map ↗</a>
               <button type="button" class="btn-outline" data-stay-play="${s.id}">Open Play Page →</button>
             </div>
+            ${s.contactNote ? `<div style="font-size:0.76rem;color:var(--ink-muted);">${s.contactNote}</div>` : ""}
           </div>
         </article>
       `;
@@ -1886,9 +1908,15 @@
             ${f.departTime} → ${f.arriveTime} (${f.duration})
           </div>
           <p style="font-size:0.82rem;margin:8px 0 4px;"><strong>Baggage:</strong> ${f.baggage}</p>
-          <p style="font-size:0.8rem;color:var(--ink-muted);margin:0;">${f.note}</p>
+          <p style="font-size:0.8rem;color:var(--ink-muted);margin:0 0 6px;">${f.note}</p>
+          ${f.contactNote ? `<div style="font-size:0.76rem;color:var(--gilit);font-weight:600;">${f.contactNote}</div>` : ""}
         </div>
-        <a href="${f.url}" target="_blank" rel="noopener" class="btn-outline" style="align-self:flex-start;">Airline Link ↗</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          ${f.whatsapp ? `<a href="${waLink(f.whatsapp, `Hi TransNusa, enquiry regarding flight ${f.code} (LOP-DPS on 12 Feb 2027) for Michael Stewart.`)}" target="_blank" rel="noopener" class="btn-wa">💬 WhatsApp ↗</a>` : ""}
+          ${f.phoneOverseas ? `<a href="${telLink(f.phoneOverseas)}" class="btn-tel">📞 ${f.phoneOverseas}</a>` : ""}
+          ${f.phoneAu ? `<a href="${telLink(f.phoneAu)}" class="btn-tel">📞 AU ${f.phoneAu}</a>` : ""}
+          <a href="${f.url}" target="_blank" rel="noopener" class="btn-outline">Airline Link ↗</a>
+        </div>
       </article>
     `).join("");
 
@@ -1935,7 +1963,10 @@
       const isPick = r.note.includes("Planning target") || r.note.includes("Lowest AUD");
       return `
         <tr class="${isPick ? "pick-row" : ""}">
-          <td><a href="${r.url}" target="_blank" rel="noopener"><strong>${r.operator}</strong> ↗</a></td>
+          <td>
+            <a href="${r.url}" target="_blank" rel="noopener"><strong>${r.operator}</strong> ↗</a>
+            ${r.whatsapp ? `<div style="margin-top:4px;"><a href="${waLink(r.whatsapp, `Hi ${r.operator}, checking Padang Bai to Gili Trawangan ${r.dep} sailing on 30 Jan 2027 (1 pax, Ubud pickup).`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:3px 8px;font-size:0.7rem;">💬 WhatsApp ↗</a></div>` : ""}
+          </td>
           <td>${r.vessel}</td>
           <td class="mono">${r.dep}</td>
           <td class="mono">${r.arr}</td>
@@ -2005,7 +2036,13 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
             <div>
               <h3 style="font-family:var(--font-display);margin:0 0 4px;">Private Driver Budget (10 &amp; 11 Feb)</h3>
-              <p style="margin:0;font-size:0.88rem;"><strong>Negotiation target:</strong> ${driverBudget.targetRange} · <strong>Allowance:</strong> ${driverBudget.provisionalAllowance}</p>
+              <p style="margin:0 0 8px;font-size:0.88rem;"><strong>Negotiation target:</strong> ${driverBudget.targetRange} · <strong>Allowance:</strong> ${driverBudget.provisionalAllowance}</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${driverBudget.benchmarks.map(b => `
+                  ${b.whatsapp ? `<a href="${waLink(b.whatsapp, `Hi ${b.name.split("(")[0].trim()}, looking for a private driver in Kuta Lombok on 10–11 Feb 2027 (08:00–15:00) plus airport/harbour transfers.`)}" target="_blank" rel="noopener" class="btn-wa">💬 WhatsApp ${b.name.split("(")[0].trim()} ↗</a>` : ""}
+                  ${b.phone ? `<a href="${telLink(b.phone)}" class="btn-tel">📞 ${b.name.split("(")[0].trim()} (${b.phone})</a>` : ""}
+                `).join("")}
+              </div>
             </div>
             <button type="button" class="pill-btn ${kutaWetMode ? "active" : ""}" id="kutaWetBtn">☂ Wet-Weather Spur Warning</button>
           </div>
@@ -2440,7 +2477,108 @@
   });
 
   // --- Prep & Packing ---
+  function renderContactsDirectory() {
+    const el = document.getElementById("contactsDirectoryCard");
+    if (!el) return;
+    const ins = D.insurance;
+    const anz = D.banks?.[0];
+    const boatOps = ["BlueWater Express", "Ekajaya Fast Ferry", "SEMYAone", "Gili Gili Fast Boat", "D'Camel Fast Ferry", "Wijaya Tramena"]
+      .map(name => D.boats.leg1.sailings.find(s => s.operator === name && s.whatsapp))
+      .filter(Boolean);
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div>
+          <h3 style="margin:0;font-family:var(--font-display);">Tap-to-Chat WhatsApp &amp; 24/7 Support Directory</h3>
+          <p style="margin:3px 0 0;font-size:0.84rem;color:var(--ink-muted);">Verified iPhone/iPad links: tap <strong>💬 WhatsApp</strong> to open a pre-filled chat, or <strong>📞 Call</strong> for Australian providers without WhatsApp.</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="contact-dir-card">
+          <div>
+            <span class="badge badge-ubud">STAYS (4 BASES)</span>
+            <h4 style="margin:6px 0 8px;font-family:var(--font-display);">Accommodations</h4>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${D.stays.map(s => `
+                <div style="font-size:0.82rem;padding-bottom:6px;border-bottom:1px solid var(--border);">
+                  <strong>${s.name}</strong><br/>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                    ${s.whatsapp ? `<a href="${waLink(s.whatsapp, `Hi ${s.name}, I'm Michael Stewart arriving ${s.dates}.`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:4px 9px;font-size:0.74rem;">💬 WhatsApp ↗</a>` : ""}
+                    ${!s.whatsapp && s.phone ? `<a href="${telLink(s.phone)}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 ${s.phone}</a>` : ""}
+                    <a href="${s.propertyUrl}" target="_blank" rel="noopener" class="btn-outline" style="padding:4px 9px;font-size:0.74rem;">Booking ↗</a>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="contact-dir-card">
+          <div>
+            <span class="badge badge-kuta">INSURANCE · BANK · AIRLINES</span>
+            <h4 style="margin:6px 0 8px;font-family:var(--font-display);">Medibank, ANZ &amp; Flights</h4>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:0.82rem;">
+              <div style="padding-bottom:6px;border-bottom:1px solid var(--border);">
+                <strong>Medibank Travel Insurance (#${ins.policyNumber})</strong>
+                <div style="font-size:0.75rem;color:var(--ink-muted);">No WhatsApp for Travel Insurance — 24/7 phone:</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <a href="${telLink(ins.emergencyOverseas)}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 Overseas ${ins.emergencyOverseas}</a>
+                  <a href="${telLink(ins.supportPhone)}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 AU ${ins.supportPhone}</a>
+                </div>
+              </div>
+              ${anz ? `<div style="padding-bottom:6px;border-bottom:1px solid var(--border);">
+                <strong>${anz.name}</strong>
+                <div style="font-size:0.75rem;color:var(--ink-muted);">No WhatsApp — use ANZ App 'Message Us' or 24/7 Lost Card:</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <a href="${telLink(anz.lostCardOverseas)}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 Overseas ${anz.lostCardOverseas}</a>
+                  <a href="${telLink(anz.lostCardAu)}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 AU ${anz.lostCardAu}</a>
+                </div>
+              </div>` : ""}
+              <div style="padding-bottom:6px;border-bottom:1px solid var(--border);">
+                <strong>TransNusa (8B5257 · LOP→DPS)</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <a href="${waLink("+62 21 6310888", "Hi TransNusa, enquiry for flight 8B5257 LOP-DPS on 12 Feb 2027.")}" target="_blank" rel="noopener" class="btn-wa" style="padding:4px 9px;font-size:0.74rem;">💬 WhatsApp ↗</a>
+                  <a href="${telLink("+62 21 6310888")}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 +62 21 6310888</a>
+                </div>
+              </div>
+              <div>
+                <strong>Jetstar (JQ90 / JQ91)</strong> <span style="font-size:0.75rem;color:var(--ink-muted);">(No WhatsApp)</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <a href="${telLink("+61 3 9645 5999")}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 +61 3 9645 5999</a>
+                  <a href="${telLink("131 538")}" class="btn-tel" style="padding:4px 9px;font-size:0.74rem;">📞 AU 131 538</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="contact-dir-card">
+          <div>
+            <span class="badge badge-gilit">BOATS · DRIVERS · TOURS</span>
+            <h4 style="margin:6px 0 8px;font-family:var(--font-display);">WhatsApp Operators</h4>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:0.81rem;">
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                ${boatOps.map(b => `<a href="${waLink(b.whatsapp, `Hi ${b.operator}, checking 30 Jan 2027 Padang Bai to Gili T sailing.`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:4px 8px;font-size:0.72rem;">💬 ${b.operator.split(" ")[0]} ↗</a>`).join("")}
+              </div>
+              <div style="padding-top:6px;border-top:1px solid var(--border);">
+                <strong>Lombok Drivers:</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                  <a href="${waLink("+62 822-3705-8626", "Hi GumilangTour, private driver quote for Kuta Lombok 10-11 Feb 2027.")}" target="_blank" rel="noopener" class="btn-wa" style="padding:4px 8px;font-size:0.72rem;">💬 GumilangTour ↗</a>
+                  <a href="${telLink("+62 895-1762-8438")}" class="btn-tel" style="padding:4px 8px;font-size:0.72rem;">📞 Feel Lombok</a>
+                </div>
+              </div>
+              <div style="padding-top:6px;border-top:1px solid var(--border);">
+                <strong>Tours &amp; Cooking Classes:</strong>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                  ${(D.tourContacts || []).map(t => `<a href="${waLink(t.whatsapp, `Hi ${t.name}, booking enquiry for Jan/Feb 2027 (Michael Stewart).`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:4px 8px;font-size:0.72rem;">💬 ${t.name.split("(")[0].trim()} ↗</a>`).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderPrep() {
+    renderContactsDirectory();
     const orgDoneCount = D.organiseChecklist.filter(o => state.orgDone[o.id]).length;
     document.getElementById("orgProgressBadge").textContent = `${orgDoneCount} / ${D.organiseChecklist.length} done`;
     document.getElementById("organiseList").innerHTML = D.organiseChecklist.map(o => {
@@ -2688,10 +2826,16 @@
   // --- Emergency SOS, Photo, Video & Print ---
   const sosModal = document.getElementById("sosModal");
   document.getElementById("sosGrid").innerHTML = D.emergency.map(e => `
-    <div style="padding:12px;background:var(--surface-alt);border-radius:10px;">
-      <div style="font-weight:700;font-size:0.9rem;">${e.label}</div>
-      <div class="mono" style="font-size:1rem;font-weight:700;color:var(--danger);margin:3px 0;"><a href="tel:${e.number.replace(/[^+\d]/g, "")}" style="color:inherit;">${e.number}</a></div>
-      <div style="font-size:0.78rem;color:var(--ink-muted);">${e.note}</div>
+    <div style="padding:12px;background:var(--surface-alt);border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
+      <div>
+        <div style="font-weight:700;font-size:0.9rem;">${e.label}</div>
+        <div class="mono" style="font-size:1rem;font-weight:700;color:var(--danger);margin:3px 0;"><a href="${telLink(e.number)}" style="color:inherit;">${e.number}</a></div>
+        <div style="font-size:0.78rem;color:var(--ink-muted);">${e.note}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+        <a href="${telLink(e.number)}" class="btn-tel" style="padding:4px 10px;font-size:0.74rem;">📞 Call</a>
+        ${e.whatsapp ? `<a href="${waLink(e.whatsapp, `Urgent assistance needed — Michael Stewart (${e.label}).`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:4px 10px;font-size:0.74rem;">💬 WhatsApp ↗</a>` : ""}
+      </div>
     </div>
   `).join("");
   document.getElementById("openSosBtn").addEventListener("click", () => sosModal.classList.add("open"));
