@@ -1238,5 +1238,207 @@ html.theme-dark .pill-btn.active, html.theme-dark .play-dest-btn.active { backgr
 }
 .proximity-card:hover { transform: translateY(-2px); border-color: var(--gilit); }
 
+/* --- Rich Multi-Tab & Page Color Contrast System --- */
+
+/* 1. Distinct Color Identity for Each of the 9 Top Navigation Tabs */
+.nav-tab { position: relative; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); color: #cbdce1; }
+.nav-tab[data-view="overview"]  { --tab-accent: #2dd4bf; --tab-bg: rgba(45, 212, 191, 0.16); }
+.nav-tab[data-view="play"]      { --tab-accent: #34d399; --tab-bg: rgba(52, 211, 153, 0.16); }
+.nav-tab[data-view="itinerary"] { --tab-accent: #38bdf8; --tab-bg: rgba(56, 189, 248, 0.16); }
+.nav-tab[data-view="stays"]     { --tab-accent: #818cf8; --tab-bg: rgba(129, 140, 248, 0.18); }
+.nav-tab[data-view="explore"]   { --tab-accent: #fb7185; --tab-bg: rgba(251, 113, 133, 0.18); }
+.nav-tab[data-view="food"]      { --tab-accent: #fbbf24; --tab-bg: rgba(251, 191, 36, 0.16); }
+.nav-tab[data-view="budget"]    { --tab-accent: #4ade80; --tab-bg: rgba(74, 222, 128, 0.16); }
+.nav-tab[data-view="prep"]      { --tab-accent: #c084fc; --tab-bg: rgba(192, 132, 252, 0.18); }
+.nav-tab[data-view="language"]  { --tab-accent: #fb923c; --tab-bg: rgba(251, 146, 60, 0.18); }
+
+.nav-tab::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--tab-accent, var(--teal-bright));
+  margin-right: 6px;
+  vertical-align: middle;
+  opacity: 0.85;
+}
+.nav-tab:hover {
+  color: #fff;
+  background: var(--tab-bg, rgba(255, 255, 255, 0.08));
+  border-color: var(--tab-accent, var(--teal-bright));
+}
+.nav-tab.active {
+  color: #061419 !important;
+  background: var(--tab-accent, var(--teal-bright)) !important;
+  border-color: var(--tab-accent, var(--teal-bright)) !important;
+  border-bottom-color: transparent !important;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.nav-tab.active::before { background: #061419; opacity: 1; }
+
+/* 2. Distinct Page Backdrop Washes Per Tab (No More Flat White/Grey) */
+.view-panel {
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+#view-overview  { background: linear-gradient(180deg, #cbe0dc 0%, #d3e4ea 100%); }
+#view-play      { background: linear-gradient(180deg, #cae4de 0%, #d4e8e1 100%); }
+#view-itinerary { background: linear-gradient(180deg, #cde2ec 0%, #d4e6df 100%); }
+#view-stays     { background: linear-gradient(180deg, #cfdcf0 0%, #d2e4ea 100%); }
+#view-explore   { background: linear-gradient(180deg, #eed8d4 0%, #d9e4e8 100%); }
+#view-food      { background: linear-gradient(180deg, #f3e4cd 0%, #e5e8d8 100%); }
+#view-budget    { background: linear-gradient(180deg, #cbe6da 0%, #d7eae3 100%); }
+#view-prep      { background: linear-gradient(180deg, #d7d9ef 0%, #d4e2ea 100%); }
+#view-language  { background: linear-gradient(180deg, #f3dfd0 0%, #e4e4df 100%); }
+
+@media (max-width: 640px) {
+  .view-panel { padding: 10px; border-radius: var(--radius-md); }
+}
+
+/* 3. Universal Destination Color Coding Across Cards */
+.base-ubud    { background: var(--ubud-card) !important;    border-color: rgba(15, 87, 60, 0.42) !important; }
+.base-gilit   { background: var(--gilit-card) !important;   border-color: rgba(0, 102, 117, 0.42) !important; }
+.base-giliair { background: var(--giliair-card) !important; border-color: rgba(168, 80, 3, 0.42) !important; }
+.base-kuta    { background: var(--kuta-card) !important;    border-color: rgba(181, 52, 28, 0.42) !important; }
+
+.weather-card.base-ubud    { border-top: 5px solid var(--ubud) !important; }
+.weather-card.base-gilit   { border-top: 5px solid var(--gilit) !important; }
+.weather-card.base-giliair { border-top: 5px solid var(--giliair) !important; }
+.weather-card.base-kuta    { border-top: 5px solid var(--kuta) !important; }
+
+.chapter-card.base-ubud    { border-top: 4px solid var(--ubud) !important; }
+.chapter-card.base-gilit   { border-top: 4px solid var(--gilit) !important; }
+.chapter-card.base-giliair { border-top: 4px solid var(--giliair) !important; }
+.chapter-card.base-kuta    { border-top: 4px solid var(--kuta) !important; }
+
+.food-card.base-ubud    { border-top: 4px solid var(--ubud) !important; }
+.food-card.base-gilit   { border-top: 4px solid var(--gilit) !important; }
+.food-card.base-giliair { border-top: 4px solid var(--giliair) !important; }
+.food-card.base-kuta    { border-top: 4px solid var(--kuta) !important; }
+
+.play-act-card.base-ubud    { border-top: 4px solid var(--ubud) !important; }
+.play-act-card.base-gilit   { border-top: 4px solid var(--gilit) !important; }
+.play-act-card.base-giliair { border-top: 4px solid var(--giliair) !important; }
+.play-act-card.base-kuta    { border-top: 4px solid var(--kuta) !important; }
+
+.video-card.base-ubud    { border-top: 4px solid var(--ubud) !important; }
+.video-card.base-gilit   { border-top: 4px solid var(--gilit) !important; }
+.video-card.base-giliair { border-top: 4px solid var(--giliair) !important; }
+.video-card.base-kuta    { border-top: 4px solid var(--kuta) !important; }
+
+/* 4. Overview Page Rich Contrast */
+.journey-ribbon-wrap {
+  background: linear-gradient(155deg, #e2eff0, #d8eae5);
+  border: 1.5px solid var(--border-strong);
+}
+.atlas-map-card {
+  background: linear-gradient(155deg, #dff0f2, #d2e6ea);
+  border: 1.5px solid var(--border-strong);
+}
+.map-inspector {
+  background: #c7e0e6;
+  border: 1px solid rgba(0, 102, 117, 0.35);
+}
+.flow-node.ok   { background: #d5efe2; border-color: rgba(15, 87, 60, 0.35); border-top: 4px solid var(--ubud); }
+.flow-node.warn { background: #fdedd2; border-color: rgba(168, 80, 3, 0.35); border-top: 4px solid var(--giliair); }
+.flow-node.todo { background: #fbe0da; border-color: rgba(181, 52, 28, 0.35); border-top: 4px solid var(--kuta); }
+.holiday-chip-card {
+  background: linear-gradient(145deg, #fdf1db, #fae5c2);
+  border-color: rgba(168, 80, 3, 0.35);
+}
+
+/* 5. Play Pages Destination Buttons & Panels */
+.play-dest-btn[data-play-dest="ubud"]     { background: var(--ubud-card); border-color: rgba(15, 87, 60, 0.45); color: var(--ubud); }
+.play-dest-btn[data-play-dest="gilit"]    { background: var(--gilit-card); border-color: rgba(0, 102, 117, 0.45); color: var(--gilit); }
+.play-dest-btn[data-play-dest="gilimeno"] { background: #d2edf5; border-color: rgba(2, 132, 199, 0.45); color: #0369a1; }
+.play-dest-btn[data-play-dest="giliair"]  { background: var(--giliair-card); border-color: rgba(168, 80, 3, 0.45); color: var(--giliair); }
+.play-dest-btn[data-play-dest="kuta"]     { background: var(--kuta-card); border-color: rgba(181, 52, 28, 0.45); color: var(--kuta); }
+.play-dest-btn.active { background: var(--ink-dark) !important; color: #fff !important; border-color: var(--ink-dark) !important; }
+
+.proximity-wrap { background: linear-gradient(155deg, #daf0ee, #d3e8f0); }
+.proximity-card { background: #eef7f6; border-left: 4px solid var(--gilit); border-color: rgba(0, 102, 117, 0.28); }
+.pin-item-btn { background: #e3f0ee; }
+.curated-trio-box { background: linear-gradient(145deg, #e5f3ef, #dcecf0); }
+.curated-pick-mini { background: rgba(255, 255, 255, 0.72); border-color: rgba(7, 20, 25, 0.2); }
+
+/* 6. Itinerary & Day Studio Richness */
+.day-scrubber-bar { background: linear-gradient(90deg, #102a33, #0c2229); border-color: rgba(45, 212, 191, 0.35); }
+.day-slot:nth-child(1) { border-left: 4px solid #d97706; background: #fef7ea; }
+.day-slot:nth-child(2) { border-left: 4px solid #0284c7; background: #eef7fc; }
+.day-slot:nth-child(3) { border-left: 4px solid #4f46e5; background: #f0effc; }
+
+/* 7. Stays, Flights & Boats */
+.flight-card {
+  background: linear-gradient(155deg, #dde9fa, #d2e2f7) !important;
+  border-top: 5px solid #1d4ed8 !important;
+  border-color: rgba(29, 78, 216, 0.35) !important;
+}
+#boatLegs23 .card {
+  background: linear-gradient(155deg, #d8eef2, #cde5eb);
+  border-top: 4px solid var(--gilit);
+}
+
+/* 8. Budget & FX */
+#giliCashCard {
+  background: var(--giliair-card);
+  border-color: rgba(168, 80, 3, 0.38);
+}
+
+/* 9. Prep & Packing */
+#view-prep > .grid-2:nth-of-type(1) .card:nth-child(1) { background: #ddf0e7; border-top: 4px solid var(--ubud); }
+#view-prep > .grid-2:nth-of-type(1) .card:nth-child(2) { background: #dceaf7; border-top: 4px solid #1d4ed8; }
+#view-prep > .grid-2:nth-of-type(2) .card:nth-child(1) { background: #d8eef0; border-top: 4px solid var(--gilit); }
+#view-prep > .grid-2:nth-of-type(2) .card:nth-child(2) { background: #fbe6e1; border-top: 4px solid var(--kuta); }
+#prepTimelineCard { background: #e1e5f6; border-top: 4px solid #4338ca; }
+#fieldIntelCard { background: #f8eed9; border-top: 4px solid var(--giliair); }
+.check-item { background: rgba(255, 255, 255, 0.65); border-color: rgba(7, 20, 25, 0.22); }
+
+/* 10. Bahasa Studio */
+#gTranslateBox { background: #d9eef5; border-left: 5px solid #0284c7; }
+#numbersCheatBox { background: #fbedd7; border-left: 5px solid var(--giliair); }
+.phrase-card { border-left: 5px solid var(--gilit); }
+.phrase-card.pcat-greetings   { background: #def0e7; border-left-color: var(--ubud); }
+.phrase-card.pcat-money       { background: #fcecd6; border-left-color: var(--giliair); }
+.phrase-card.pcat-food        { background: #fbe3dd; border-left-color: var(--kuta); }
+.phrase-card.pcat-transport   { background: #dbeaf8; border-left-color: #1d4ed8; }
+.phrase-card.pcat-reef-island { background: #d6eef2; border-left-color: var(--gilit); }
+.phrase-card.pcat-safety      { background: #fadede; border-left-color: var(--danger); }
+
+/* Dark Mode Compatibility Overrides */
+html.theme-dark .view-panel { background: #0a1b22 !important; }
+html.theme-dark .base-ubud { background: var(--ubud-card) !important; }
+html.theme-dark .base-gilit { background: var(--gilit-card) !important; }
+html.theme-dark .base-giliair { background: var(--giliair-card) !important; }
+html.theme-dark .base-kuta { background: var(--kuta-card) !important; }
+html.theme-dark .journey-ribbon-wrap,
+html.theme-dark .atlas-map-card,
+html.theme-dark .map-inspector,
+html.theme-dark .proximity-wrap,
+html.theme-dark .proximity-card,
+html.theme-dark .pin-item-btn,
+html.theme-dark .curated-trio-box,
+html.theme-dark .curated-pick-mini,
+html.theme-dark .holiday-chip-card,
+html.theme-dark .flight-card,
+html.theme-dark #boatLegs23 .card,
+html.theme-dark #giliCashCard,
+html.theme-dark #view-prep .card,
+html.theme-dark #gTranslateBox,
+html.theme-dark #numbersCheatBox,
+html.theme-dark .phrase-card,
+html.theme-dark .check-item,
+html.theme-dark .flow-node {
+  background: var(--surface) !important;
+  color: var(--ink-text) !important;
+}
+html.theme-dark .day-slot:nth-child(1),
+html.theme-dark .day-slot:nth-child(2),
+html.theme-dark .day-slot:nth-child(3) {
+  background: rgba(15, 35, 43, 0.9) !important;
+}
+
+
 
 

@@ -1435,7 +1435,7 @@
         const dailyRain = data.daily?.precipitation_probability_max || [40, 50, 35, 60, 45, 30, 50];
         const bars = dailyRain.map(r => `<div title="${r}% rain" style="flex:1;height:${Math.max(18, r)}%;background:var(--${key});border-radius:3px;opacity:0.82;"></div>`).join("");
         return `
-          <div class="weather-card">
+          <div class="weather-card base-${key}">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
                 <span class="badge badge-${key}">${c.name}</span>
@@ -1453,7 +1453,7 @@
         `;
       } catch {
         return `
-          <div class="weather-card">
+          <div class="weather-card base-${key}">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div><span class="badge badge-${key}">${c.name}</span><div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Jan–Feb typical: 27–31°C · 🌅 06:15 / 🌇 18:35</div></div>
               <div class="mono" style="font-size:1.15rem;font-weight:700;">~29°C</div>
@@ -1472,7 +1472,7 @@
   function renderOverviewChapters() {
     const grid = document.getElementById("overviewChapters");
     grid.innerHTML = D.stays.map(s => `
-      <article class="chapter-card" ${peekAttrs(`${s.dates} · ${s.nights}n`, s.name, s.highlights, "Status", s.status, "Rate", s.price, "Click to open Play Page →")}>
+      <article class="chapter-card base-${s.id}" ${peekAttrs(`${s.dates} · ${s.nights}n`, s.name, s.highlights, "Status", s.status, "Rate", s.price, "Click to open Play Page →")}>
         <img src="${s.image}" alt="${s.name}" class="chapter-img" loading="lazy" />
         <div class="chapter-body">
           <div>
@@ -1736,7 +1736,7 @@
           const cardImg = pool[idx % pool.length];
           const gImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(a.name + " " + activePlayDest + " Indonesia")}`;
           return `
-            <article class="play-act-card" ${peekAttrs(a.cat, a.name, a.note, "Base", activePlayDest.toUpperCase(), "Booking", a.whatsapp ? "WhatsApp Available" : "Google / Apple Maps", "Tap photo to zoom or Save →")}>
+            <article class="play-act-card base-${activePlayDest === "gilimeno" ? "gilit" : activePlayDest}" ${peekAttrs(a.cat, a.name, a.note, "Base", activePlayDest.toUpperCase(), "Booking", a.whatsapp ? "WhatsApp Available" : "Google / Apple Maps", "Tap photo to zoom or Save →")}>
               <img src="${cardImg}" alt="${a.name}" class="play-act-img" data-play-photo="${cardImg}" data-play-ptitle="${a.name}" loading="lazy" />
               <div style="padding:15px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
                 <div>
@@ -1769,7 +1769,7 @@
         ${foods.slice(0, 6).map(f => {
           const saved = state.shortlist.includes(f.id);
           return `
-            <article class="food-card" ${peekAttrs(`${f.dest.toUpperCase()} · ${f.cat}`, f.name, `${f.why} Try: ${f.tryDish}`, "Budget", f.budget, "Location", f.area, "Tap photo to zoom or Shortlist →")}>
+            <article class="food-card base-${f.dest === "gilimeno" ? "gilit" : f.dest}" ${peekAttrs(`${f.dest.toUpperCase()} · ${f.cat}`, f.name, `${f.why} Try: ${f.tryDish}`, "Budget", f.budget, "Location", f.area, "Tap photo to zoom or Shortlist →")}>
               <div class="food-thumb-wrap" data-play-photo="${f.photo}" data-play-ptitle="${f.name}">
                 <img src="${f.photo}" alt="${f.name}" class="food-thumb" loading="lazy" />
               </div>
@@ -1796,7 +1796,7 @@
         <div class="sec-head"><div><h3>4K Video Preview</h3></div></div>
         <div class="grid-2">
           ${videos.map(v => `
-            <article class="video-card">
+            <article class="video-card base-${v.base}">
               <div class="video-thumb-box" data-play-yt="${v.youtubeId}" data-play-vtitle="${v.title}">
                 <img src="https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg" alt="${v.title}" loading="lazy" />
                 <div class="video-play-btn">▶</div>
@@ -2413,7 +2413,7 @@
       const pct = s.statusTone === "paid" ? 100 : s.statusTone === "partial" ? 50 : 100;
       const barCol = s.statusTone === "partial" ? "var(--warn)" : "var(--ubud)";
       return `
-        <article class="chapter-card">
+        <article class="chapter-card base-${s.id}">
           <img src="${s.image}" alt="${s.name}" class="chapter-img" data-stay-photo="${s.image}" data-stay-ptitle="${s.name}" loading="lazy" />
           <div class="chapter-body" style="gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
@@ -2475,7 +2475,7 @@
     renderBoatDriverTracker();
 
     document.getElementById("flightsGrid").innerHTML = D.flights.map(f => `
-      <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+      <article class="card flight-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="badge badge-paid">${f.status}</span>
@@ -2757,7 +2757,7 @@
         { id: "kuta", name: "Kuta Lombok · Top 10" }
       ];
       el.innerHTML = `<div class="grid-2">${bases.map(b => `
-        <article class="card">
+        <article class="card base-${b.id}">
           <span class="badge badge-${b.id}" style="margin-bottom:8px;">${b.name}</span>
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${D.topActivities[b.id].map((act, i) => `
@@ -2776,7 +2776,7 @@
       el.innerHTML = `
         <div class="grid-3">
           ${EX.videos.map(v => `
-            <article class="video-card">
+            <article class="video-card base-${v.base}">
               <div class="video-thumb-box" data-yt="${v.youtubeId}" data-vtitle="${v.title}">
                 <img src="https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg" alt="${v.title}" loading="lazy" />
                 <div class="video-play-btn">▶</div>
@@ -2948,7 +2948,7 @@
       const tags = getFoodTags(f);
       const amapsUrl = `https://maps.apple.com/?q=${encodeURIComponent(f.name + " " + f.dest + " Indonesia")}`;
       return `
-        <article class="food-card" ${peekAttrs(`${f.dest.toUpperCase()} · ${f.cat}`, f.name, `${f.why} Try: ${f.tryDish}`, "Budget", f.budget, "Area", f.area, "Tap photo to zoom or Shortlist →")}>
+        <article class="food-card base-${f.dest === "gilimeno" ? "gilit" : f.dest}" ${peekAttrs(`${f.dest.toUpperCase()} · ${f.cat}`, f.name, `${f.why} Try: ${f.tryDish}`, "Budget", f.budget, "Area", f.area, "Tap photo to zoom or Shortlist →")}>
           <div class="food-thumb-wrap" data-photo="${f.photo}" data-title="${f.name}">
             <img src="${f.photo}" alt="${f.name}" class="food-thumb" loading="lazy" />
           </div>
@@ -3512,8 +3512,9 @@
     });
     document.getElementById("phrasesGrid").innerHTML = items.map((p, idx) => {
       const isFav = state.favPhrases.includes(p.id);
+      const catSlug = p.cat.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       return `
-      <div class="phrase-card">
+      <div class="phrase-card pcat-${catSlug}">
         <div>
           <span class="badge badge-neutral" style="margin-bottom:4px;">${p.cat}</span>
           <div style="font-weight:700;font-size:1.05rem;">${p.id}</div>
