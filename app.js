@@ -8,7 +8,7 @@
     dayChecks: {},
     shortlist: [],
     playSaved: [],
-    orgDone: {},
+    orgDone: { "org-2": true },
     packDone: {},
     customPacking: [],
     customExpenses: [],
@@ -21,7 +21,9 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("indo2027_gemini_state_v2") || localStorage.getItem("indo2027_gemini_state_v1");
-      return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      const parsed = raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      parsed.orgDone = { "org-2": true, ...(parsed.orgDone || {}) };
+      return parsed;
     } catch {
       return { ...defaultState };
     }
@@ -95,6 +97,7 @@
           <div class="hero-stats">
             <div class="stat-chip"><span class="lbl">Flights</span><span class="val">JQ90 · 8B5257 · JQ91 ✓</span></div>
             <div class="stat-chip"><span class="lbl">Stays</span><span class="val">4 / 4 Booked ✓</span></div>
+            <div class="stat-chip"><span class="lbl">Insurance</span><span class="val">Medibank 25 Jan–14 Feb ✓</span></div>
             <div class="stat-chip"><span class="lbl">Oasis Balance</span><span class="val">IDR 2.175M due</span></div>
             <div class="stat-chip"><span class="lbl">Still to Book</span><span class="val">3 Boats + Drivers</span></div>
           </div>
@@ -477,6 +480,11 @@
         <div class="card">
           <h3 style="margin:0 0 12px;font-family:var(--font-display);">Visa, Entry &amp; Private Documents</h3>
           <div style="display:flex;flex-direction:column;gap:10px;font-size:0.88rem;">
+            <div style="padding:10px 12px;background:var(--ok-soft);border-radius:10px;">
+              <strong>Medibank Travel Insurance · CONFIRMED &amp; PAID ✓</strong><br/>
+              International Comprehensive Single Trip · Policy <strong class="mono">#726000387575</strong><br/>
+              Covered: <strong>25 Jan – 14 Feb 2027</strong> (includes +1 extra buffer day) · 24/7 Support: <a href="tel:1300637323" class="mono"><strong>1300 637 323</strong></a>
+            </div>
             <div style="padding:10px 12px;background:var(--ok-soft);border-radius:10px;"><strong>B1 Tourist e-VOA · ISSUED ✓</strong><br/>30-day stay covering 25 Jan 2027 arrival.</div>
             <div style="padding:10px 12px;background:var(--warn-soft);border-radius:10px;"><strong>All Indonesia Arrival Declaration · 22–25 Jan 2027</strong><br/>Free form opens D-3 at <a href="https://allindonesia.imigrasi.go.id/" target="_blank" rel="noopener">allindonesia.imigrasi.go.id ↗</a>. Save QR offline.</div>
             <div style="padding:10px 12px;background:var(--ok-soft);border-radius:10px;"><strong>Love Bali Tourist Levy · RECEIVED ✓</strong><br/>IDR 150,000 voucher received for 25 Jan arrival.</div>
@@ -487,11 +495,11 @@
       <div class="grid-2" style="margin-bottom:22px;">
         <div class="card">
           <h3 style="margin:0 0 10px;font-family:var(--font-display);">Insurance &amp; Health Notes</h3>
-          <p style="font-size:0.86rem;margin:0 0 8px;"><span class="badge badge-pending">Insurance: Not yet purchased</span> Cover through <strong>13 Feb 2027 Cairns arrival</strong>.</p>
+          <p style="font-size:0.86rem;margin:0 0 8px;"><span class="badge badge-paid">Medibank Comprehensive · Fully Paid ✓</span> Policy <strong class="mono">#726000387575</strong> · Covered <strong>25 Jan – 14 Feb 2027</strong> (+1 buffer day).</p>
           <ul style="margin:0;padding-left:18px;font-size:0.85rem;color:var(--ink-muted);display:flex;flex-direction:column;gap:5px;">
-            <li>Confirm medical care &amp; sea/air evacuation from Gili Islands.</li>
-            <li>Confirm boat weather cancellation &amp; missed separate-ticket connections.</li>
-            <li>Confirm snorkelling, diving &amp; any adventure activities.</li>
+            <li><strong>Policyholder:</strong> Michael Stewart (QLD) · Email: michaelrstewart@yahoo.com · 24/7 Support: <strong>1300 637 323</strong>.</li>
+            <li>Save PDF certificate offline on phone + Google Drive before departure.</li>
+            <li>Keep receipt/documentation for any boat weather cancellation or medical claim.</li>
             <li>Book GP / travel clinic 4–6 weeks out (Hep A, Typhoid, Rabies/JE, Malaria advice).</li>
             <li>Wet-season travel: use DEET/picaridin, avoid floodwater, carry ORS sachets.</li>
           </ul>
@@ -1635,7 +1643,7 @@
             <div>
               <strong class="mono" style="font-size:0.84rem;">13 Feb</strong>
               <div style="font-size:0.88rem;font-weight:700;margin-top:6px;">Home in Cairns</div>
-              <p style="font-size:0.78rem;color:var(--ink-muted);margin:4px 0 0;">JQ91 arrives 05:45. Ensure travel insurance covers this day.</p>
+              <p style="font-size:0.78rem;color:var(--ink-muted);margin:4px 0 0;">JQ91 arrives 05:45. Covered by Medibank Policy #726000387575 (through 14 Feb).</p>
             </div>
           </div>
         </div>

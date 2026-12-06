@@ -176,10 +176,22 @@ window.TRIP_DATA = {
       duration: "4h 35m",
       baggage: "1 carry-on item · 20 kg checked · Meal included",
       status: "Booked",
-      note: "Target international check-in at 20:10 (3 hours prior). Ensure travel insurance covers through 13 Feb Cairns arrival.",
+      note: "Target international check-in at 20:10 (3 hours prior). Covered by Medibank International Comprehensive Policy #726000387575 through 14 Feb 2027 (+1 extra buffer day).",
       url: "https://www.jetstar.com/au/en/help/baggage-transfers"
     }
   ],
+
+  insurance: {
+    provider: "Medibank Travel Insurance",
+    plan: "International Comprehensive Single Trip",
+    policyNumber: "726000387575",
+    dates: "25 Jan 2027 – 14 Feb 2027",
+    status: "Confirmed · Fully Paid",
+    traveller: "Michael Stewart (age 49 · QLD)",
+    email: "michaelrstewart@yahoo.com",
+    supportPhone: "1300 637 323",
+    note: "Includes an extra buffer day on 14 Feb 2027 after 13 Feb Cairns arrival."
+  },
 
   airportDayTimeline: [
     { time: "14:00", title: "Target Oasis Dune Villas pickup", detail: "Driver to confirm. Allow 45–60 min road buffer to Lombok International Airport (LOP)." },
@@ -454,7 +466,7 @@ window.TRIP_DATA = {
 
   organiseChecklist: [
     { id: "org-1", priority: "High", title: "Confirm Oasis Dune Villas 50% balance due date & terms", detail: "IDR 2,175,000 remaining of IDR 4,350,000 total. Phone +62 823 2671 2775. Also cancel any old Sanur/Blue Marlin bookings separately." },
-    { id: "org-2", priority: "High", title: "Purchase Travel Insurance (covering through 13 Feb Cairns)", detail: "Cover medical & Gili evacuation, boat weather cancellation, missed separate-ticket connections, snorkelling/diving." },
+    { id: "org-2", priority: "Done ✓", title: "Medibank Travel Insurance · Confirmed & Paid (25 Jan – 14 Feb 2027)", detail: "International Comprehensive Single Trip · Policy #726000387575 (includes +1 extra buffer day through 14 Feb). Support: 1300 637 323." },
     { id: "org-3", priority: "High", title: "Book 3 Boat Crossings & Connecting Pickups", detail: "30 Jan Ubud→Padang Bai→Gili T · 4 Feb Gili T→Air · 9 Feb Gili Air→Bangsal/Teluk Nare→Kuta." },
     { id: "org-4", priority: "Medium", title: "Book Lombok Private Driver (10–11 Feb Loops + 9 & 12 Feb Transfers)", detail: "Target IDR 1.2M–1.6M for 2 core beach days (08:00–15:00). Confirm Kuta→LOP 14:00 pickup on 12 Feb." },
     { id: "org-5", priority: "Medium", title: "Confirm TransNusa 8B5257 Baggage & Artini Late Check-in", detail: "Verify domestic checked baggage matches 20 kg Jetstar JQ91. Confirm after-midnight check-in at Artini 2 Cottage for 25 Jan." },
@@ -465,7 +477,7 @@ window.TRIP_DATA = {
 
   packingList: [
     { id: "pk-1", cat: "Documents & Money", text: "Passport + printed backup + offline flight/hotel/e-VOA/Love Bali/All Indonesia QRs" },
-    { id: "pk-2", cat: "Documents & Money", text: "Travel insurance card & 24h emergency assistance number" },
+    { id: "pk-2", cat: "Documents & Money", text: "Medibank Policy #726000387575 card/PDF & 24h support (1300 637 323)" },
     { id: "pk-3", cat: "Documents & Money", text: "Two payment cards kept separately + small IDR cash reserve" },
     { id: "pk-4", cat: "Tech & Power", text: "Unlocked phone, eSIM/SIM plan, offline Google/Apple Maps downloaded" },
     { id: "pk-5", cat: "Tech & Power", text: "Type C/F travel adaptor + charging cables" },
@@ -480,6 +492,7 @@ window.TRIP_DATA = {
   ],
 
   emergency: [
+    { label: "Medibank 24/7 Travel Support", number: "1300 637 323", note: "Policy #726000387575 · International Comprehensive (25 Jan – 14 Feb 2027)" },
     { label: "Indonesia Police", number: "110 or 112", note: "Ask hotel staff to call if local SIM blocks shortcodes" },
     { label: "Medical / Ambulance", number: "119 / 118", note: "Fire: 113" },
     { label: "Australian 24h Consular Emergency", number: "+61 2 6261 3305", note: "Consular assistance (not an ambulance)" },

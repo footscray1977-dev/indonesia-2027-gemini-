@@ -234,6 +234,9 @@
 
   function offlineAnswer(q) {
     const t = q.toLowerCase();
+    if (t.includes("insurance") || t.includes("medibank") || t.includes("policy")) {
+      return `<strong>Medibank Travel Insurance · Confirmed &amp; Paid ✓</strong><br/>• <strong>Plan:</strong> International Comprehensive Single Trip<br/>• <strong>Policy #:</strong> 726000387575<br/>• <strong>Dates:</strong> 25 Jan – 14 Feb 2027 (+1 extra buffer day)<br/>• <strong>24/7 Support:</strong> 1300 637 323${jumpBtn("prep", "Open Prep & Insurance")}`;
+    }
     if (t.includes("rain") || t.includes("10 feb") || t.includes("11 feb")) {
       return `<strong>Wet-Season Backups:</strong><br/>• <strong>10 Feb (East Loop):</strong> ${EX.rainBackups[16]}<br/>• <strong>11 Feb (West Loop):</strong> ${EX.rainBackups[17]}${jumpBtn("day:16", "Open 10 Feb Day Tab")}`;
     }
