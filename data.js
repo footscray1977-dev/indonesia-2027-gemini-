@@ -163,6 +163,7 @@ window.TRIP_DATA = {
       status: "Booked",
       note: "Cairns is 2 hours ahead of Bali (WITA UTC+8). Prearrange driver for late-night / after-midnight check-in at Artini 2 Cottage.",
       url: "https://www.jetstar.com/au/en/check-in",
+      statusUrl: "https://www.flightaware.com/live/flight/JST90",
       phoneAu: "131 538",
       phoneId: "00180 3852 9779",
       phoneOverseas: "+61 3 9645 5999",
@@ -182,6 +183,7 @@ window.TRIP_DATA = {
       status: "Booked · AUD 77.00",
       note: "Booked via Booking.com (23 Nov 2026). Leaves a 5h 35m scheduled connection gap before JQ91. Separate tickets = no protected connection; collect bags & re-check in.",
       url: "https://www.transnusa.co.id/en/products/baggage",
+      statusUrl: "https://www.flightaware.com/live/flight/TNU5257",
       whatsapp: "+62 21 6310888",
       phone: "+62 21 6310888",
       contactUrl: "https://www.transnusa.co.id/en/contact",
@@ -200,6 +202,7 @@ window.TRIP_DATA = {
       status: "Booked",
       note: "Target international check-in at 20:10 (3 hours prior). Covered by Medibank International Comprehensive Policy #726000387575 through 14 Feb 2027 (+1 extra buffer day).",
       url: "https://www.jetstar.com/au/en/help/baggage-transfers",
+      statusUrl: "https://www.flightaware.com/live/flight/JST91",
       phoneAu: "131 538",
       phoneId: "00180 3852 9779",
       phoneOverseas: "+61 3 9645 5999",
@@ -604,6 +607,12 @@ window.TRIP_DATA = {
     { cat: "Safety", id: "Tolong antar saya ke klinik terdekat", en: "Please take me to the nearest clinic", say: "TOH-long ahn-TAR SAH-yah ke KLEE-neek ter-de-KAHT" },
     { cat: "Safety", id: "Di mana apotek terdekat?", en: "Where is the nearest pharmacy?", say: "dee MAH-nah ah-poh-TEHK ter-de-KAHT" },
     { cat: "Safety", id: "Tolong panggil ambulans!", en: "Please call an ambulance!", say: "TOH-long PAHNG-geel ahm-boo-LAHNS" },
-    { cat: "Safety", id: "Paspor saya hilang", en: "My passport is missing", say: "PAHS-por SAH-yah HEE-lang" }
+    { cat: "Safety", id: "Paspor saya hilang", en: "My passport is missing", say: "PAHS-por SAH-yah HEE-lang" },
+    { cat: "Greetings", id: "Selamat berbuka puasa", en: "Happy breaking of the fast (Ramadan)", say: "suh-LAH-maht ber-BOO-kah poo-AH-sah" },
+    { cat: "Food", id: "Air minum kemasan", en: "Sealed bottled water", say: "ire MEE-noom kuh-MAH-sahn" },
+    { cat: "Food", id: "Tolong jangan pakai es", en: "No ice, please", say: "TOH-long JAH-ngan PAH-kai ess" },
+    { cat: "Food", id: "Saya alergi kacang / makanan laut", en: "I am allergic to nuts / seafood", say: "SAH-yah ah-LER-ghee KAH-chahng / mah-KAH-nahn LAH-oot" },
+    { cat: "Transport", id: "Apakah kapal berangkat hari ini?", en: "Is the boat departing today?", say: "ah-PAH-kah kah-PAHL ber-AHNG-kaht HAH-ree EE-nee" },
+    { cat: "Money", id: "Berapa biaya parkir?", en: "How much is the parking fee?", say: "buh-RAH-pah bee-AH-yah PAR-keer" }
   ]
 };

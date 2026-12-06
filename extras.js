@@ -144,5 +144,56 @@ window.TRIP_EXTRAS = {
     { id: "v-meno", base: "gilit", title: "Gili Meno — BASK Nest Underwater Sculptures 4K", channel: "Riccardo Romano", duration: "3 min", youtubeId: "BkzWRDvgzBk", note: "4K underwater footage of Jason deCaires Taylor's 48 Nest sculptures." },
     { id: "v-merese", base: "kuta", title: "Bukit Merese & Kuta Coast from the Sky (4K Drone)", channel: "Stateless Honeybee", duration: "3.5 min", youtubeId: "oRVV0nIVWCc", note: "Aerial preview of your Day 1 East Coast Loop viewpoint at Bukit Merese." },
     { id: "v-ramadan", base: "kuta", title: "Kuta Lombok Ramadan Street-Food Evenings", channel: "YouTube Guide", duration: "Street Food", youtubeId: "i4wm7Rh96DI", note: "Preview of evening street-food stalls around Kuta Beach Rd & Jl. Pariwisata." }
-  ]
+  ],
+
+  holidays2027: [
+    { date: "13 & 23 Jan 2027", name: "Galungan & Kuningan (Bali)", impact: "Just before your 25 Jan arrival — Ubud streets will still have ceremonial bamboo penjor poles up." },
+    { date: "5–6 Feb 2027", name: "Chinese New Year (Fire Goat)", impact: "5 Feb collective leave, Sat 6 Feb public holiday (Gili Air). Reconfirm any workshops or boat offices." },
+    { date: "Mon 8 Feb 2027 (est.)", name: "Ramadan 1448 AH Begins", impact: "1st Tarawih Sun 7 Feb evening (subject to Isbat moon sighting). Lombok street-food stalls peak 17:00–19:00; dress modestly inland." },
+    { date: "Mon 8 Mar 2027", name: "Nyepi (Day of Silence)", impact: "24h Bali airport & harbour shutdown — zero overlap with your 13 Feb return ✓." }
+  ],
+
+  driverCards: [
+    { id: "dc-artini", base: "ubud", title: "Artini 2 Cottage Ubud", en: "Please take me to Artini 2 Cottage on Jalan Hanoman, Ubud (Gianyar).", idText: "Tolong antar saya ke Artini 2 Cottage, Jalan Hanoman, Ubud, Kabupaten Gianyar.", address: "Jl. Hanoman, Ubud, Kab. Gianyar, Bali 80571", phone: "+62 361 975689", note: "25 Jan late arrival (JQ90) · Show at DPS if driver or Grab needs exact pin." },
+    { id: "dc-padangbai", base: "gilit", title: "Padang Bai Fast Boat Check-In", en: "Please take me to the fast boat check-in office on Jalan Silayukti, Padang Bai (NOT the public car ferry).", idText: "Tolong antar saya ke kantor check-in kapal cepat di Jalan Silayukti, Pelabuhan Padang Bai (bukan pelabuhan feri umum).", address: "Jalan Silayukti, Pelabuhan Padang Bai, Karangasem, Bali", note: "30 Jan · Arrive 1 hour before departure. Ignore street touts; carry small IDR for ~Rp 30k harbour tax." },
+    { id: "dc-mantadive", base: "gilit", title: "Manta Dive Gili Trawangan", en: "I am staying at Manta Dive Resort on the east strip (Jl. Pantai Trawangan).", idText: "Saya menginap di Manta Dive Resort, Jalan Pantai Trawangan (sebelah timur).", address: "Jl. Pantai Trawangan, Gili Trawangan, Lombok Utara 83352", phone: "+62 812-3788-9378", note: "30 Jan – 4 Feb · Walkable/wheelable from harbour; skip horse carts (cidomo)." },
+    { id: "dc-mowies", base: "giliair", title: "Mowie's Gili Air", en: "I am staying at Mowie's Bungalows on the southwest beach of Gili Air.", idText: "Saya menginap di Mowie's Bungalows, pantai barat daya Gili Air.", address: "Mowie's Gili Air, Southwest Coast, Lombok Utara 83352", phone: "+62 812-3665-7225", note: "4–9 Feb · Fully Paid. ~10–15 min walk west from Gili Air harbour." },
+    { id: "dc-bangsal", base: "kuta", title: "Bangsal Harbour (Mainland Lombok)", en: "My driver is picking me up at Bangsal Harbour.", idText: "Sopir saya menjemput di Pelabuhan Bangsal, Lombok Utara.", address: "Pelabuhan Bangsal, Pemenang, Lombok Utara", note: "9 Feb · Verify with driver whether pickup is Bangsal OR Teluk Nare!" },
+    { id: "dc-teluknare", base: "kuta", title: "Teluk Nare Harbour (Private Boat Pier)", en: "My private boat / driver is meeting at Teluk Nare Harbour.", idText: "Perahu / sopir saya menunggu di Pelabuhan Teluk Nare.", address: "Pelabuhan Teluk Nare, Pemenang, Lombok Utara", note: "9 Feb · Private speedboat pier south of Bangsal (distinct harbour!)." },
+    { id: "dc-oasis", base: "kuta", title: "Oasis Dune Villas, Kuta Lombok", en: "Please take me to Oasis Dune Villas in Kuta, Central Lombok.", idText: "Tolong antar saya ke Oasis Dune Villas, Kuta, Pujut, Lombok Tengah.", address: "Kuta, Pujut, Central Lombok 83573", phone: "+62 823-2671-2775", note: "9–12 Feb · 300 m from NOHI Restaurant." },
+    { id: "dc-lop", base: "kuta", title: "Lombok International Airport (LOP)", en: "Please take me to Lombok Airport Departures (TransNusa 8B5257 at 16:50).", idText: "Tolong antar saya ke Bandara Internasional Lombok (LOP), Keberangkatan Domestik.", address: "Bandara Internasional Zainuddin Abdul Madjid (LOP), Praya", note: "12 Feb · 14:00 pickup from Oasis (45–60 min road buffer)." }
+  ],
+
+  fieldIntel: [
+    { id: "fi-entry", cat: "Entry & Visas", badge: "badge-ubud", title: "All Indonesia QR + e-VOA Autogates", points: ["Complete free All Indonesia arrival card (immigration + customs + health) within 72h prior (22–25 Jan 2027) at allindonesia.imigrasi.go.id — never pay scam sites.", "Enter your B1 e-VOA number in the form so you can use DPS Autogates instead of manual queues.", "Accommodation regency for Ubud: Kab. Gianyar (Artini 2 Cottage, Jl. Hanoman)."] },
+    { id: "fi-dps", cat: "DPS Arrival", badge: "badge-gilit", title: "DPS Late-Night Pickup (25 Jan · 21:55)", points: ["Walk ~400 m past the arrivals tout line (touts quote IDR 500k+) to the signposted 'Online Taxi Pickup' / GrabCar Lounge or Gojek Lounge if not using a prearranged driver.", "Grab to Ubud runs ~IDR 350k–450k; confirm exact meeting point & flight delay plan if Artini arranges your car.", "Cairns is +2h ahead of Bali (WITA UTC+8), so 21:55 DPS feels like 23:55 Cairns time."] },
+    { id: "fi-sim", cat: "Connectivity", badge: "badge-giliair", title: "Telkomsel eSIM Mandatory for Gilis & Lombok", points: ["XL, Indosat & 3 weaken or drop out on the Gili Islands and rural South Lombok — pick an eSIM that explicitly routes on Telkomsel (Airalo, Nomad, Saily, Holafly, Travelsim Asia).", "eSIMs keep your Australian SIM active for ANZ/Medibank SMS OTPs and avoid <90-day passport/IMEI queues.", "Download offline Google Maps & Apple Maps for Bali + Lombok before departing Cairns."] },
+    { id: "fi-boat", cat: "Sea & Boats", badge: "badge-gilit", title: "Padang Bai & West Monsoon Swell (Jan–Feb)", points: ["Check in 1 hour early on Jalan Silayukti (not the public car ferry). Ignore street touts.", "Carry small IDR notes for harbour taxes (~IDR 30k at Padang Bai + IDR 20k on Gili Islands).", "Jan–Feb is West Monsoon: morning boats are calmer; rough seas can trigger diversions via Lembar/Bangsal. Keep Medibank receipts for any delay claim."] },
+    { id: "fi-reef", cat: "Ocean & Island", badge: "badge-giliair", title: "Gili Currents, Water Shoes & Clean Water", points: ["Strong currents run through the Gili channels — snorkel with a guide/buddy and check tide height on Gili Air's east reef.", "Wear water shoes for low-tide coral entries; never touch coral or sea turtles.", "Note Sept 2026 Gili T water-supply disruption: reputable stays (Manta Dive, Mowie's) have tanks/desal, and brush teeth with sealed bottled water on Gilis & Lombok."] },
+    { id: "fi-health", cat: "Health & Safety", badge: "badge-kuta", title: "Bali Belly, Methanol & BPOM Meds", points: ["Stick to sealed bottled beer/wine or reputable resort bars (Mowie's, Manta Dive, Pesona); avoid unlabelled local spirits/arak.", "At warung buffets (e.g., Warung Rezeki), pick hot freshly cooked trays; carry Norit (charcoal), Oralit sachets & Loperamide.", "Keep all Australian medicines in original packaging with a doctor's letter; zero CBD/THC/hemp (strictly illegal)."] },
+    { id: "fi-culture", cat: "Culture & Cash", badge: "badge-kuta", title: "Ramadan Lombok, Temple & Cash Rules", points: ["Ramadan starts ~8 Feb: dress modestly away from beaches, be discreet eating/drinking in conservative inland villages during daylight, and enjoy 17:00–19:00 Kuta street stalls.", "Bali temples (Tirta Empul, Gunung Kawi): wear sarong + sash (often loaned at gate).", "Use bank-attached ATMs only (Maybank, BCA, Mandiri, CIMB), tug card readers, and keep Rp 5k–10k notes for Lombok beach parking (Bukit Merese/Tanjung Aan free entry, ~Rp 10k car parking)."] }
+  ],
+
+  numbersCheatSheet: [
+    { id: "Satu", en: "1", say: "SAH-too" },
+    { id: "Dua", en: "2", say: "DOO-ah" },
+    { id: "Tiga", en: "3", say: "TEE-gah" },
+    { id: "Empat", en: "4", say: "EM-paht" },
+    { id: "Lima", en: "5", say: "LEE-mah" },
+    { id: "Sepuluh", en: "10", say: "suh-POO-loo" },
+    { id: "Dua puluh ribu", en: "Rp 20k", say: "DOO-ah POO-loo REE-boo" },
+    { id: "Lima puluh ribu", en: "Rp 50k", say: "LEE-mah POO-loo REE-boo" },
+    { id: "Seratus ribu", en: "Rp 100k", say: "suh-RAH-toos REE-boo" },
+    { id: "Lima ratus ribu", en: "Rp 500k", say: "LEE-mah RAH-toos REE-boo" },
+    { id: "Satu juta", en: "Rp 1M", say: "SAH-too JOO-tah" }
+  ],
+
+  destDays: {
+    ubud: [0, 1, 2, 3, 4],
+    gilit: [5, 6, 7, 8, 9],
+    gilimeno: [6, 7, 8],
+    giliair: [10, 11, 12, 13, 14],
+    kuta: [15, 16, 17, 18]
+  }
 };
+

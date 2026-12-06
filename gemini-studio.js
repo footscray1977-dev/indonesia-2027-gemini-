@@ -179,13 +179,13 @@
       </div>
     </div>
     <div class="gemini-log" id="geminiLog">
-      <div class="gemini-msg bot">Hi Michael! Ask me anything about your 25 Jan – 12 Feb 2027 trip — boats, ATMs, 12 Feb flights, rain backups, or food picks.</div>
+      <div class="gemini-msg bot">Hi Michael! I know your 25 Jan – 12 Feb 2027 bookings, Medibank #726000387575, 2027 holidays, your shortlist &amp; Gili cash tracker. Ask away!</div>
     </div>
     <div class="gemini-chips">
-      <button type="button" class="gemini-chip" data-gq="Rain backup for 10 Feb?">☂ 10 Feb rain backup</button>
-      <button type="button" class="gemini-chip" data-gq="Closest ATM to Mowie's?">🏧 ATM near Mowie's</button>
-      <button type="button" class="gemini-chip" data-gq="Compare Padang Bai boats">🚤 Padang Bai boats</button>
-      <button type="button" class="gemini-chip" data-gq="12 Feb flight buffer?">✈ 12 Feb buffer</button>
+      <button type="button" class="gemini-chip" data-gq="2027 Holidays & Ramadan">🌙 2027 Holidays</button>
+      <button type="button" class="gemini-chip" data-gq="Open Driver Card">🚖 Driver Card</button>
+      <button type="button" class="gemini-chip" data-gq="Gili Cash & ATMs">🏧 Gili Cash &amp; ATMs</button>
+      <button type="button" class="gemini-chip" data-gq="DPS Arrival & eSIM">📱 DPS &amp; eSIM</button>
     </div>
     <form class="gemini-form" id="geminiForm">
       <input type="text" id="geminiInput" class="search-input" placeholder="Ask about your trip..." style="flex:1;min-width:0;border-radius:10px;" required />
@@ -232,8 +232,24 @@
     return `<div style="margin-top:8px;"><button type="button" class="gemini-chip" data-gc-jump="${target}" style="background:var(--ink-dark);color:#fff;">${label} →</button></div>`;
   }
 
+  function getLiveState() {
+    try { return JSON.parse(localStorage.getItem("indo2027_gemini_state_v3") || "{}"); } catch { return {}; }
+  }
+
   function offlineAnswer(q) {
     const t = q.toLowerCase();
+    const st = getLiveState();
+    if (t.includes("driver") || t.includes("card") || t.includes("address")) {
+      if (window.INDO_OPEN_DRIVER_CARD) setTimeout(() => window.INDO_OPEN_DRIVER_CARD(), 150);
+      return `Opening your fullscreen Indonesian <strong>Show-to-Driver Card</strong> (8 stops including Artini 2, Padang Bai Jl. Silayukti, Bangsal vs Teluk Nare &amp; Oasis Dune Villas).`;
+    }
+    if (t.includes("holiday") || t.includes("ramadan") || t.includes("cny") || t.includes("nyepi") || t.includes("galungan")) {
+      const hols = (EX.holidays2027 || []).map(h => `• <strong>${h.date}:</strong> ${h.name} — ${h.impact}`).join("<br/>");
+      return `<strong>2027 Cultural &amp; Holiday Watch:</strong><br/>${hols}${jumpBtn("overview", "View Holidays on Atlas")}`;
+    }
+    if (t.includes("dps") || t.includes("esim") || t.includes("telkomsel") || t.includes("arrival") || t.includes("autogate") || t.includes("grab")) {
+      return `<strong>DPS Arrival &amp; Connectivity (25 Jan · 21:55):</strong><br/>• <strong>All Indonesia QR:</strong> Free at allindonesia.imigrasi.go.id (22–25 Jan) — enter e-VOA # for DPS Autogates (Regency: Kab. Gianyar).<br/>• <strong>DPS Pickup:</strong> Walk ~400m past touts to GrabCar / Gojek Lounge (~Rp 350k–450k to Ubud).<br/>• <strong>eSIM:</strong> Use Telkomsel-routed eSIM (mandatory for Gilis &amp; South Lombok).${jumpBtn("prep", "Open 2027 Field Intel")}`;
+    }
     if (t.includes("insurance") || t.includes("medibank") || t.includes("policy")) {
       return `<strong>Medibank Travel Insurance · Confirmed &amp; Paid ✓</strong><br/>• <strong>Plan:</strong> International Comprehensive Single Trip<br/>• <strong>Policy #:</strong> 726000387575<br/>• <strong>Dates:</strong> 25 Jan – 14 Feb 2027 (+1 extra buffer day)<br/>• <strong>24/7 Support:</strong> 1300 637 323${jumpBtn("prep", "Open Prep & Insurance")}`;
     }
@@ -242,13 +258,18 @@
     }
     if (t.includes("atm") || t.includes("cash") || t.includes("mowie")) {
       const m = D.stays.find(s => s.id === "giliair");
-      return `<strong>ATMs near Mowie's (Gili Air):</strong><br/>${m.atms.map(a => `• ${a.name} (${a.note})`).join("<br/>")}<br/><br/>Tip: Withdraw <strong>IDR 3,000,000</strong> in Ubud on Fri 29 Jan before crossing.${jumpBtn("stays", "Open Stays & ATM Map")}`;
+      const spent = (st.giliCashSpent || []).reduce((a, x) => a + Number(x.idr || 0), 0);
+      return `<strong>Gili Cash &amp; ATMs near Mowie's:</strong><br/>• <strong>Cash Burn Logged:</strong> Rp ${spent.toLocaleString()} / Rp 4,500,000<br/>${m.atms.map(a => `• ${a.name} (${a.note})`).join("<br/>")}<br/>Tip: Withdraw <strong>IDR 3,000,000</strong> in Ubud on Fri 29 Jan before crossing.${jumpBtn("budget", "Open Cash Burn Tracker")}`;
     }
     if (t.includes("boat") || t.includes("padang") || t.includes("ekajaya") || t.includes("bluewater")) {
-      return `<strong>Padang Bai → Gili T (30 Jan):</strong><br/>• <strong>BlueWater Express 10:15:</strong> AUD 84.50 / IDR 859k (relaxed ~07:15 Ubud pickup)<br/>• <strong>Ekajaya MATRA 09:00:</strong> AUD 53.06 / IDR 650k (early 10:30 arrival)<br/>• <strong>SEMYAone 08:30:</strong> IDR 400k (450k w/ transport)<br/>• Lowest AUD quote: Wijaya Tramena AUD 36.74.${jumpBtn("stays", "Open Boat Desk & Tracker")}`;
+      return `<strong>Padang Bai → Gili T (30 Jan):</strong><br/>• <strong>Your Preferred Pick:</strong> ${st.preferredBoat || "BlueWater Express"}<br/>• <strong>Check-in:</strong> 1h early on Jalan Silayukti (~Rp 30k + Rp 20k cash port fees)<br/>• <strong>BlueWater 10:15:</strong> AUD 84.50 / IDR 859k · <strong>Ekajaya 09:00:</strong> AUD 53.06 / IDR 650k.${jumpBtn("stays", "Open Boat Desk & Tracker")}`;
     }
     if (t.includes("12 feb") || t.includes("flight") || t.includes("buffer") || t.includes("lop") || t.includes("jq91")) {
-      return `<strong>12 Feb LOP → DPS → Cairns:</strong><br/>• 14:00 target pickup at Oasis Dune Villas<br/>• 16:50 TransNusa <strong>8B5257</strong> → 17:35 DPS (AUD 77 booked)<br/>• <strong>5h 35m buffer</strong> before 23:10 Jetstar <strong>JQ91</strong> (target 20:10 check-in). Separate tickets — collect bags & re-check in.${jumpBtn("day:18", "Open 12 Feb Day Tab")}`;
+      return `<strong>12 Feb LOP → DPS → Cairns:</strong><br/>• 14:00 target pickup at Oasis Dune Villas<br/>• 16:50 TransNusa <strong>8B5257</strong> → 17:35 DPS (AUD 77 booked)<br/>• <strong>5h 35m buffer</strong> before 23:10 Jetstar <strong>JQ91</strong> (target 20:10 check-in). Separate tickets — collect bags &amp; re-check in.${jumpBtn("day:18", "Open 12 Feb Day Tab")}`;
+    }
+    if (t.includes("shortlist") || t.includes("saved")) {
+      const sl = D.food.filter(f => (st.shortlist || []).includes(f.id));
+      return sl.length ? `<strong>Your Food Shortlist (${sl.length}):</strong><br/>${sl.map(f => `• ${f.name} (${f.dest.toUpperCase()})`).join("<br/>")}${jumpBtn("food", "Open Food Shortlist")}` : `Your food shortlist is empty — tap <strong>+ Shortlist</strong> on any venue!${jumpBtn("food", "Browse Food & Markets")}`;
     }
     if (t.includes("warung") || t.includes("food") || t.includes("kuta") || t.includes("oasis") || t.includes("market")) {
       return `<strong>Kuta Lombok Eats near Oasis:</strong><br/>• Breakfast 07:00: <strong>NOHI</strong> (4 min walk)<br/>• 17:00–19:00: <strong>Ramadan Street Food</strong><br/>• Backups: <strong>Warung Flora</strong> (550 m), <strong>Warung Ombak</strong> (600 m), <strong>Warung Rezeki</strong> (30k–40k), <strong>Warung Bu De</strong> (25k–50k).${jumpBtn("food", "Open Food & Markets")}`;
@@ -261,7 +282,7 @@
     if (foodMatch) {
       return `<strong>${foodMatch.name}</strong> (${foodMatch.dest.toUpperCase()} · ${foodMatch.budget})<br/>${foodMatch.why} Try: ${foodMatch.tryDish}${jumpBtn("food", "Open Food & Markets")}`;
     }
-    return `I checked your 2027 trip data! Try asking about <strong>"10 Feb rain backup"</strong>, <strong>"ATM near Mowie's"</strong>, <strong>"Padang Bai boats"</strong>, <strong>"12 Feb flight buffer"</strong>, or any base/restaurant name.`;
+    return `I checked your 2027 trip data! Try asking about <strong>"2027 Holidays"</strong>, <strong>"Driver Card"</strong>, <strong>"DPS & eSIM"</strong>, <strong>"Gili Cash & ATMs"</strong>, <strong>"Padang Bai boats"</strong>, or your <strong>"shortlist"</strong>.`;
   }
 
   async function handleQuery(q) {
@@ -272,7 +293,8 @@
       return;
     }
     try {
-      const ctx = JSON.stringify({ meta: D.meta, stays: D.stays.map(s => ({ name: s.name, dates: s.dates, status: s.status, price: s.price })), flights: D.flights, kutaLoops: D.kutaLoops.driverBudget });
+      const st = getLiveState();
+      const ctx = JSON.stringify({ meta: D.meta, stays: D.stays.map(s => ({ name: s.name, dates: s.dates, status: s.status, price: s.price })), flights: D.flights, holidays2027: EX.holidays2027, preferredBoat: st.preferredBoat, shortlistCount: (st.shortlist || []).length, kutaLoops: D.kutaLoops.driverBudget });
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

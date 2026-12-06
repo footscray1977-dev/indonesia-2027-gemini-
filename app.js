@@ -13,7 +13,13 @@
     customPacking: [],
     customExpenses: [],
     boatBookings: {},
+    preferredBoat: "BlueWater Express",
+    budgetOverrides: {},
+    giliCashSpent: [],
     favPhrases: [],
+    quizBest: 0,
+    simDay: null,
+    darkMode: false,
     textLarge: false
   };
 
@@ -32,6 +38,31 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
   }
   if (state.textLarge) document.documentElement.classList.add("text-large");
+  if (state.darkMode) document.documentElement.classList.add("theme-dark");
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toastBanner");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function copyText(text, label = "Copied") {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(`${label}: ${text}`)).catch(() => showToast(`${label}: ${text}`));
+    } else {
+      showToast(`${label}: ${text}`);
+    }
+  }
 
   function gmapEmbedUrl(query, zoom = 14, satellite = false) {
     return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=${satellite ? "k" : "m"}&z=${zoom}&ie=UTF8&iwloc=&output=embed`;
@@ -63,9 +94,12 @@
         <div class="clock-pill" id="clockCairns">CNS <strong>--:--</strong></div>
         <div class="clock-pill" id="clockBali">WITA <strong>--:--</strong></div>
         <div class="clock-pill" id="countdownPill">Departure <strong>--d</strong></div>
+        <span class="net-pill ${navigator.onLine ? "online" : "offline"}" id="netStatusPill">${navigator.onLine ? "● Online" : "○ Offline Ready"}</span>
       </div>
       <div class="topbar-actions">
         <button type="button" class="btn-cmd" id="openCmdBtn">Search Atlas <span class="kbd-chip">⌘K</span></button>
+        <button type="button" class="btn-ghost-light" id="openDriverCardBtn" title="Show Indonesian address card to driver">🚖 Driver Card</button>
+        <button type="button" class="btn-ghost-light ${state.darkMode ? "active" : ""}" id="toggleDarkModeBtn" title="Toggle Night / Dark Mode">${state.darkMode ? "☀️ Day" : "🌙 Night"}</button>
         <button type="button" class="btn-ghost-light ${state.textLarge ? "active" : ""}" id="toggleTextSizeBtn" title="Toggle larger eye-comfort text">${state.textLarge ? "Aa Standard" : "Aa Large"}</button>
         <button type="button" class="btn-ghost-light" id="printSheetBtn">Print Sheet</button>
         <button type="button" class="btn-ghost-light" id="exportBackupBtn">Backup ↓</button>
@@ -126,7 +160,9 @@
         </div>
       </div>
 
+      <div id="simTripBar" style="margin-bottom:14px;"></div>
       <div id="nextUpBanner" style="margin-bottom:18px;"></div>
+      <div id="holidaysStrip" style="margin-bottom:22px;"></div>
 
       <div class="journey-ribbon-wrap">
         <div class="ribbon-head">
@@ -368,6 +404,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn-outline" id="toggleFoodMapBtn">🗺️ Show Interactive Food &amp; Markets Map</button>
           <button type="button" class="btn-outline" id="toggleWarungGuideBtn">🍜 Warung Ordering Cheat-Sheet</button>
+          <button type="button" class="btn-outline" id="surpriseFoodBtn">🎲 Surprise Me Tonight</button>
         </div>
         <button type="button" class="btn-primary" id="copyShortlistBtn">Copy Shortlist (<span id="shortlistCount">0</span>)</button>
       </div>
@@ -414,6 +451,15 @@
           <input type="search" id="foodSearchInput" class="search-input" placeholder="Search dish, venue or street..." />
         </div>
       </div>
+      <div class="pill-group" id="foodQuickPills" style="margin-bottom:14px;">
+        <button type="button" class="pill-btn active" data-fquick="all">All Spots</button>
+        <button type="button" class="pill-btn" data-fquick="coffee">☕ Breakfast &amp; Coffee</button>
+        <button type="button" class="pill-btn" data-fquick="warung">🍛 Warung</button>
+        <button type="button" class="pill-btn" data-fquick="market">🏮 Markets &amp; Street</button>
+        <button type="button" class="pill-btn" data-fquick="special">✨ Special Night</button>
+        <button type="button" class="pill-btn" data-fquick="veg">🌿 Veg-Friendly</button>
+        <button type="button" class="pill-btn" data-fquick="walkable">🚶 Walkable</button>
+      </div>
       <div class="grid-3" id="foodGrid"></div>
     </section>
 
@@ -441,21 +487,40 @@
               <input type="number" id="calcIdr" class="search-input" style="width:100%;border-radius:10px;" value="1035000" />
             </div>
           </div>
-          <p style="font-size:0.78rem;color:var(--ink-muted);margin:10px 0 0;" id="fxRateNote">Rate: 1 AUD ≈ <span id="rateDisplay">10,350</span> IDR (fetching live...)</p>
+          <p style="font-size:0.78rem;color:var(--ink-muted);margin:10px 0 6px;" id="fxRateNote">Rate: 1 AUD ≈ <span id="rateDisplay">10,350</span> IDR (fetching live...)</p>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;" id="fxQuickPresets">
+            <button type="button" class="pill-btn" data-fx-idr="50000" style="padding:4px 9px;font-size:0.72rem;">Rp 50k</button>
+            <button type="button" class="pill-btn" data-fx-idr="100000" style="padding:4px 9px;font-size:0.72rem;">Rp 100k</button>
+            <button type="button" class="pill-btn" data-fx-idr="250000" style="padding:4px 9px;font-size:0.72rem;">Rp 250k</button>
+            <button type="button" class="pill-btn" data-fx-idr="500000" style="padding:4px 9px;font-size:0.72rem;">Rp 500k</button>
+            <button type="button" class="pill-btn" data-fx-idr="1000000" style="padding:4px 9px;font-size:0.72rem;">Rp 1M</button>
+            <button type="button" class="pill-btn" data-fx-idr="2175000" style="padding:4px 9px;font-size:0.72rem;">Oasis 2.175M</button>
+          </div>
         </div>
-        <div class="card">
-          <h3 style="margin:0 0 10px;font-family:var(--font-display);">Island Cash Plan (29 Jan)</h3>
-          <p style="margin:0 0 8px;font-size:0.86rem;"><strong>Withdraw 29 Jan:</strong> IDR 3,000,000 starting cash before Padang Bai → Gili T on 30 Jan.</p>
-          <p style="margin:0;font-size:0.82rem;color:var(--ink-muted);">10-night Gili T + Gili Air allowance: IDR 4M–5M. Separate from Oasis Dune Villas IDR 2,175,000 balance.</p>
+        <div class="card" id="giliCashCard">
+          <h3 style="margin:0 0 8px;font-family:var(--font-display);">10-Night Island Cash Burn</h3>
+          <div id="giliCashBody"></div>
         </div>
       </div>
       <div class="card" style="margin-bottom:20px;">
         <h3 style="margin:0 0 10px;font-family:var(--font-display);">Market &amp; Tipping Cheat-Sheet (Live FX)</h3>
         <div id="fxCheatGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;"></div>
       </div>
+      <div class="controls-bar">
+        <div class="pill-group" id="budgetCatPills">
+          <button type="button" class="pill-btn active" data-bcat="all">All Categories</button>
+          <button type="button" class="pill-btn" data-bcat="Stays">Stays</button>
+          <button type="button" class="pill-btn" data-bcat="Flights">Flights</button>
+          <button type="button" class="pill-btn" data-bcat="Boats">Boats</button>
+          <button type="button" class="pill-btn" data-bcat="Drivers">Drivers</button>
+          <button type="button" class="pill-btn" data-bcat="Cash">Cash</button>
+          <button type="button" class="pill-btn" data-bcat="Entry">Entry</button>
+        </div>
+        <button type="button" class="btn-outline" id="exportBudgetCsvBtn">Export CSV ↓</button>
+      </div>
       <div class="table-wrap" style="margin-bottom:20px;">
         <table>
-          <thead><tr><th>Item</th><th>Category</th><th>Status</th><th>AUD Est.</th><th>IDR Est.</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Item</th><th>Category</th><th>Status (Tap)</th><th>AUD Est.</th><th>IDR Est.</th><th>Notes</th></tr></thead>
           <tbody id="budgetTableBody"></tbody>
         </table>
       </div>
@@ -463,8 +528,20 @@
         <h3 style="margin:0 0 10px;font-family:var(--font-display);">Add Personal Expense / Quote</h3>
         <form id="customExpenseForm" style="display:flex;gap:10px;flex-wrap:wrap;">
           <input type="text" id="expTitle" class="search-input" placeholder="e.g., BlueWater boat ticket" required style="flex:2;border-radius:10px;" />
-          <input type="number" id="expAud" class="search-input" placeholder="AUD $" step="0.01" style="flex:1;min-width:110px;border-radius:10px;" />
-          <input type="number" id="expIdr" class="search-input" placeholder="IDR Rp" style="flex:1;min-width:130px;border-radius:10px;" />
+          <select id="expCat" class="select-input" style="min-width:120px;border-radius:10px;">
+            <option value="Boats">Boats</option>
+            <option value="Drivers">Drivers</option>
+            <option value="Food">Food</option>
+            <option value="Activities">Activities</option>
+            <option value="Stays">Stays</option>
+            <option value="Other">Other</option>
+          </select>
+          <select id="expPay" class="select-input" style="min-width:105px;border-radius:10px;">
+            <option value="Card">Card</option>
+            <option value="Cash">Cash</option>
+          </select>
+          <input type="number" id="expAud" class="search-input" placeholder="AUD $" step="0.01" style="flex:1;min-width:100px;border-radius:10px;" />
+          <input type="number" id="expIdr" class="search-input" placeholder="IDR Rp" style="flex:1;min-width:115px;border-radius:10px;" />
           <button type="submit" class="btn-primary">Add Item</button>
         </form>
         <div id="customExpensesList" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;"></div>
@@ -493,7 +570,10 @@
           <h3 style="margin:0 0 12px;font-family:var(--font-display);">Visa, Entry &amp; Private Documents</h3>
           <div style="display:flex;flex-direction:column;gap:10px;font-size:0.88rem;">
             <div style="padding:10px 12px;background:var(--ok-soft);border-radius:10px;">
-              <strong>Medibank Travel Insurance · CONFIRMED &amp; PAID ✓</strong><br/>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>Medibank Travel Insurance · CONFIRMED &amp; PAID ✓</strong>
+                <button type="button" class="btn-outline" id="copyPolicyBtn" style="padding:3px 10px;font-size:0.74rem;">Copy #726000387575</button>
+              </div>
               International Comprehensive Single Trip · Policy <strong class="mono">#726000387575</strong><br/>
               Covered: <strong>25 Jan – 14 Feb 2027</strong> (includes +1 extra buffer day) · 24/7 Support: <a href="tel:1300637323" class="mono"><strong>1300 637 323</strong></a>
             </div>
@@ -526,6 +606,8 @@
           </ul>
         </div>
       </div>
+      <div id="prepTimelineCard" class="card" style="margin-bottom:22px;"></div>
+      <div id="fieldIntelCard" class="card" style="margin-bottom:22px;"></div>
       <div id="contactsDirectoryCard" class="card" style="margin-bottom:22px;background:var(--gilit-card);"></div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
@@ -580,6 +662,7 @@
           </div>
           <input type="search" id="phraseSearchInput" class="search-input" placeholder="Search English or Indonesian..." />
         </div>
+        <div id="numbersCheatBox" class="card" style="margin-bottom:16px;"></div>
         <div class="grid-2" id="phrasesGrid"></div>
       </div>
       <div id="langQuizArea" style="display:none;"></div>
@@ -639,12 +722,52 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="driverCardModal">
+    <div class="modal-card" style="max-width:640px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;font-family:var(--font-display);">🚖 Show-to-Driver / Staff Card</h2>
+        <button type="button" class="btn-outline" id="closeDriverCardBtn">Close ✕</button>
+      </div>
+      <div class="pill-group" id="driverCardTabs" style="margin-bottom:10px;"></div>
+      <div id="driverCardBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="bigPhraseModal">
+    <div class="modal-card" style="max-width:600px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong id="bigPhraseCat">Bahasa Flash Card</strong>
+        <button type="button" class="btn-outline" id="closeBigPhraseBtn">Close ✕</button>
+      </div>
+      <div class="big-phrase-stage" id="bigPhraseBody"></div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <div id="mobileMoreSheet" class="mobile-more-sheet" aria-label="More sections and tools">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:0.9rem;">All Sections &amp; Field Tools</strong>
+      <button type="button" class="btn-ghost-light" id="closeMoreSheetBtn" style="padding:4px 10px;">✕</button>
+    </div>
+    <div class="more-sheet-grid">
+      <button type="button" class="more-sheet-btn" data-more-view="stays">✈️ Stays, Flights &amp; Boats</button>
+      <button type="button" class="more-sheet-btn" data-more-view="explore">🏝️ Kuta Loops &amp; Cinema</button>
+      <button type="button" class="more-sheet-btn" data-more-view="budget">💰 Budget &amp; Live FX</button>
+      <button type="button" class="more-sheet-btn" data-more-view="prep">🧳 Prep, Visas &amp; Packing</button>
+      <button type="button" class="more-sheet-btn" data-more-view="language">🗣️ Bahasa Studio</button>
+      <button type="button" class="more-sheet-btn" id="moreDriverBtn">🚖 Show Driver Card</button>
+      <button type="button" class="more-sheet-btn" id="moreDarkBtn">🌙 Toggle Night Mode</button>
+      <button type="button" class="more-sheet-btn" id="moreSosBtn" style="border-color:rgba(248,113,113,0.45);color:#fca5a5;">🆘 Emergency SOS</button>
+    </div>
+  </div>
+
   <nav class="mobile-dock" id="mobileDock" aria-label="Mobile quick navigation">
     <button type="button" class="dock-btn active" data-dock-view="overview"><span>🗺️</span><span>Atlas</span></button>
     <button type="button" class="dock-btn" data-dock-view="play"><span>✨</span><span>Play</span></button>
     <button type="button" class="dock-btn" data-dock-view="itinerary"><span>📅</span><span>Days</span></button>
-    <button type="button" class="dock-btn" data-dock-view="stays"><span>✈️</span><span>Stays</span></button>
     <button type="button" class="dock-btn" data-dock-view="food"><span>🍜</span><span>Food</span></button>
+    <button type="button" class="dock-btn" id="mobileMoreBtn"><span>☰</span><span>More</span></button>
   </nav>
   `;
 
@@ -652,6 +775,28 @@
   const views = document.querySelectorAll(".view-panel");
   const navTabs = document.querySelectorAll("#navTabs .nav-tab");
   const dockBtns = document.querySelectorAll("#mobileDock .dock-btn");
+
+  function toggleDarkMode() {
+    state.darkMode = !state.darkMode;
+    document.documentElement.classList.toggle("theme-dark", state.darkMode);
+    const btn = document.getElementById("toggleDarkModeBtn");
+    if (btn) {
+      btn.textContent = state.darkMode ? "☀️ Day" : "🌙 Night";
+      btn.classList.toggle("active", state.darkMode);
+    }
+    saveState();
+    showToast(state.darkMode ? "Night / OLED Dark Mode enabled" : "Daylight Atlas Mode enabled");
+  }
+  document.getElementById("toggleDarkModeBtn")?.addEventListener("click", toggleDarkMode);
+
+  function updateNetPill() {
+    const p = document.getElementById("netStatusPill");
+    if (!p) return;
+    p.className = `net-pill ${navigator.onLine ? "online" : "offline"}`;
+    p.textContent = navigator.onLine ? "● Online" : "○ Offline Ready";
+  }
+  window.addEventListener("online", () => { updateNetPill(); showToast("Back online — live maps & FX active"); });
+  window.addEventListener("offline", () => { updateNetPill(); showToast("Offline mode — saved notes, stays & Bahasa work"); });
 
   document.getElementById("toggleTextSizeBtn")?.addEventListener("click", function () {
     state.textLarge = !state.textLarge;
@@ -661,6 +806,72 @@
     saveState();
   });
 
+  // --- Show-to-Driver Modal & Big Phrase Modal ---
+  const driverModal = document.getElementById("driverCardModal");
+  let activeDriverCardId = (EX.driverCards?.[0]?.id) || "dc-artini";
+  function openDriverCard(cardId) {
+    const cards = EX.driverCards || [];
+    if (!cards.length) return;
+    if (cardId) activeDriverCardId = cardId;
+    const cur = cards.find(c => c.id === activeDriverCardId) || cards[0];
+    document.getElementById("driverCardTabs").innerHTML = cards.map(c => `
+      <button type="button" class="pill-btn ${c.id === cur.id ? "active" : ""}" data-dc-id="${c.id}" style="padding:5px 10px;font-size:0.74rem;">${c.title.split("(")[0].split(",")[0].trim()}</button>
+    `).join("");
+    document.getElementById("driverCardBody").innerHTML = `
+      <div class="driver-card-stage">
+        <span class="badge badge-${cur.base}">${cur.title}</span>
+        <div class="driver-id-text">${cur.idText}</div>
+        <div style="font-size:0.95rem;color:#e2ecef;margin-bottom:10px;">${cur.en}</div>
+        <div style="font-size:0.82rem;color:#9eb7bf;border-top:1px solid rgba(255,255,255,0.14);padding-top:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span>📍 ${cur.address}</span>
+          ${cur.phone ? `<a href="${telLink(cur.phone)}" style="color:#5eead4;font-weight:700;">📞 ${cur.phone}</a>` : ""}
+        </div>
+        <div style="font-size:0.78rem;color:#fde68a;margin-top:8px;">💡 ${cur.note}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+          <button type="button" class="btn-primary" id="dcSpeakBtn" style="background:#2dd4bf;color:#041317;">🔊 Speak Indonesian</button>
+          <button type="button" class="btn-ghost-light" id="dcCopyBtn">Copy Address</button>
+        </div>
+      </div>
+    `;
+    document.querySelectorAll("[data-dc-id]").forEach(b => b.addEventListener("click", () => openDriverCard(b.dataset.dcId)));
+    document.getElementById("dcSpeakBtn")?.addEventListener("click", () => speakIndonesian(cur.idText));
+    document.getElementById("dcCopyBtn")?.addEventListener("click", () => copyText(cur.address, "Address copied"));
+    driverModal.classList.add("open");
+  }
+  window.INDO_OPEN_DRIVER_CARD = openDriverCard;
+  document.getElementById("openDriverCardBtn")?.addEventListener("click", () => openDriverCard());
+  document.getElementById("closeDriverCardBtn")?.addEventListener("click", () => driverModal.classList.remove("open"));
+  driverModal?.addEventListener("click", e => { if (e.target === driverModal) driverModal.classList.remove("open"); });
+
+  const bigPhraseModal = document.getElementById("bigPhraseModal");
+  function openBigPhrase(p) {
+    if (!p) return;
+    document.getElementById("bigPhraseCat").textContent = `${p.cat} · Show Screen to Staff`;
+    document.getElementById("bigPhraseBody").innerHTML = `
+      <div style="font-family:var(--font-display);font-size:clamp(1.6rem,4vw,2.35rem);font-weight:700;color:#5eead4;margin-bottom:10px;">${p.id}</div>
+      <div style="font-size:1.05rem;color:#fff;margin-bottom:8px;">${p.en}</div>
+      <div class="mono" style="font-size:0.88rem;color:#9eb7bf;margin-bottom:16px;">Say: ${p.say}</div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn-primary" id="bpSpeakBtn" style="background:#2dd4bf;color:#041317;">🔊 Listen</button>
+        <button type="button" class="btn-ghost-light" id="bpCopyBtn">Copy Indonesian</button>
+      </div>
+    `;
+    document.getElementById("bpSpeakBtn")?.addEventListener("click", () => speakIndonesian(p.id));
+    document.getElementById("bpCopyBtn")?.addEventListener("click", () => copyText(p.id, "Phrase copied"));
+    bigPhraseModal.classList.add("open");
+  }
+  document.getElementById("closeBigPhraseBtn")?.addEventListener("click", () => bigPhraseModal.classList.remove("open"));
+  bigPhraseModal?.addEventListener("click", e => { if (e.target === bigPhraseModal) bigPhraseModal.classList.remove("open"); });
+
+  // --- Mobile Dock More Sheet ---
+  const moreSheet = document.getElementById("mobileMoreSheet");
+  document.getElementById("mobileMoreBtn")?.addEventListener("click", () => moreSheet?.classList.toggle("open"));
+  document.getElementById("closeMoreSheetBtn")?.addEventListener("click", () => moreSheet?.classList.remove("open"));
+  moreSheet?.querySelectorAll("[data-more-view]").forEach(b => b.addEventListener("click", () => { moreSheet.classList.remove("open"); switchView(b.dataset.moreView); }));
+  document.getElementById("moreDriverBtn")?.addEventListener("click", () => { moreSheet?.classList.remove("open"); openDriverCard(); });
+  document.getElementById("moreDarkBtn")?.addEventListener("click", () => { moreSheet?.classList.remove("open"); toggleDarkMode(); });
+  document.getElementById("moreSosBtn")?.addEventListener("click", () => { moreSheet?.classList.remove("open"); sosModal.classList.add("open"); });
+
   const backTopBtn = document.getElementById("backToTopBtn");
   window.addEventListener("scroll", () => {
     if (backTopBtn) backTopBtn.classList.toggle("visible", window.scrollY > 420);
@@ -668,9 +879,20 @@
   backTopBtn?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
   function switchView(viewId) {
+    moreSheet?.classList.remove("open");
     views.forEach(v => v.classList.toggle("active", v.id === `view-${viewId}`));
-    navTabs.forEach(t => t.classList.toggle("active", t.dataset.view === viewId));
-    dockBtns.forEach(b => b.classList.toggle("active", b.dataset.dockView === viewId));
+    navTabs.forEach(t => {
+      const on = t.dataset.view === viewId;
+      t.classList.toggle("active", on);
+      if (on) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+    });
+    dockBtns.forEach(b => {
+      const on = b.dataset.dockView === viewId;
+      b.classList.toggle("active", on);
+      if (on) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (viewId === "overview" && atlasMap) setTimeout(() => atlasMap.invalidateSize(), 240);
     if (viewId === "stays" && staysAtmMap) setTimeout(() => staysAtmMap.invalidateSize(), 240);
@@ -678,7 +900,9 @@
   }
 
   navTabs.forEach(tab => tab.addEventListener("click", () => switchView(tab.dataset.view)));
-  dockBtns.forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.dockView)));
+  dockBtns.forEach(btn => {
+    if (btn.dataset.dockView) btn.addEventListener("click", () => switchView(btn.dataset.dockView));
+  });
 
   document.querySelectorAll("[data-jump]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -691,6 +915,72 @@
       }
     });
   });
+
+  // --- Trip Day Simulator / Today Mode & 2027 Holiday Strip ---
+  function getActiveTripDayIdx() {
+    if (typeof state.simDay === "number" && state.simDay >= 0 && state.simDay < D.days.length) return state.simDay;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const found = D.days.find(d => d.date === todayStr);
+    return found ? found.idx : null;
+  }
+
+  function renderSimTripBar() {
+    const el = document.getElementById("simTripBar");
+    if (!el) return;
+    const activeIdx = getActiveTripDayIdx();
+    const d = activeIdx !== null ? D.days[activeIdx] : null;
+    const baseToCard = { ubud: "dc-artini", gilit: "dc-mantadive", giliair: "dc-mowies", kuta: "dc-oasis" };
+    el.innerHTML = `
+      <div class="card" style="background:var(--surface);border:1.5px solid var(--border-strong);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge ${d ? `badge-${d.base}` : "badge-neutral"}">${d ? `ACTIVE DAY ${d.idx + 1} · ${d.label.toUpperCase()}` : "TODAY MODE"}</span>
+          <div>
+            <strong style="font-size:0.94rem;">${d ? `${d.title} (${d.base.toUpperCase()})` : "Simulate any trip day to preview today's plan, driver card & rain backup"}</strong>
+            ${d ? `<div style="font-size:0.8rem;color:var(--ink-muted);">${d.morning} · ☂ ${EX.rainBackups[d.idx] || d.tip}</div>` : ""}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="simDaySelect" class="select-input" style="min-width:190px;padding:6px 12px;font-size:0.8rem;" aria-label="Simulate Trip Day">
+            <option value="">Auto (Live Date)</option>
+            ${D.days.map(x => `<option value="${x.idx}" ${state.simDay === x.idx ? "selected" : ""}>Day ${x.idx + 1} · ${x.label} (${x.base.toUpperCase()})</option>`).join("")}
+          </select>
+          ${d ? `<button type="button" class="btn-primary" id="simOpenDayBtn" style="padding:6px 12px;font-size:0.78rem;">Open Day ${d.idx + 1} →</button>` : ""}
+          ${d ? `<button type="button" class="btn-outline" id="simDriverBtn" style="padding:6px 12px;font-size:0.78rem;">🚖 Driver Card</button>` : ""}
+        </div>
+      </div>
+    `;
+    document.getElementById("simDaySelect")?.addEventListener("change", e => {
+      state.simDay = e.target.value === "" ? null : Number(e.target.value);
+      saveState();
+      renderSimTripBar();
+    });
+    document.getElementById("simOpenDayBtn")?.addEventListener("click", () => { window.INDO_APP_NAV?.openDay(d.idx); });
+    document.getElementById("simDriverBtn")?.addEventListener("click", () => openDriverCard(baseToCard[d.base]));
+  }
+  renderSimTripBar();
+
+  function renderHolidaysStrip() {
+    const el = document.getElementById("holidaysStrip");
+    if (!el || !EX.holidays2027) return;
+    el.innerHTML = `
+      <div class="sec-head" style="margin-bottom:10px;">
+        <div>
+          <h2 style="font-size:1.3rem;">2027 Cultural &amp; Holiday Watch · Bali, Gilis &amp; Lombok</h2>
+          <p>Verified 2027 dates overlapping or flanking your 25 Jan – 12 Feb trip.</p>
+        </div>
+      </div>
+      <div class="holiday-grid">
+        ${EX.holidays2027.map(h => `
+          <div class="holiday-chip-card">
+            <div class="mono" style="font-size:0.74rem;font-weight:700;color:var(--giliair);">${h.date}</div>
+            <div style="font-weight:700;font-size:0.92rem;margin:3px 0;">${h.name}</div>
+            <div style="font-size:0.79rem;color:var(--ink-muted);line-height:1.45;">${h.impact}</div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+  renderHolidaysStrip();
 
   // --- At-a-Glance Next-Up Banner ---
   function renderNextUpBanner() {
@@ -778,6 +1068,9 @@
     document.getElementById("journeyRibbon").innerHTML = days.map(d => {
       const pool = ovPhotoMap[d.base] || ["assets/scene-0.jpg"];
       const img = pool[d.idx % pool.length];
+      const checks = EX.dayChecklists?.[d.idx] || [];
+      const doneCk = checks.filter((_, ci) => state.dayChecks?.[`${d.idx}-${ci}`]).length;
+      const hasNote = Boolean((state.dayNotes[d.idx] || "").trim());
       return `
       <button type="button" class="journey-day-card base-${d.base}" data-ribbon-day="${d.idx}">
         <img src="${img}" alt="${d.title}" class="journey-day-img" loading="lazy" />
@@ -790,8 +1083,8 @@
             <div style="font-family:var(--font-display);font-size:1.08rem;font-weight:600;line-height:1.25;margin-bottom:5px;">Day ${d.idx + 1}: ${d.title}</div>
             <div style="font-size:0.84rem;color:var(--ink-muted);line-height:1.45;">${d.summary}</div>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:0.78rem;font-weight:700;">
-            <span>${d.tag}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:0.76rem;font-weight:700;gap:6px;">
+            <span>${d.tag}${checks.length ? ` · ✓ ${doneCk}/${checks.length}` : ""}${hasNote ? " 📝" : ""}</span>
             <span style="color:var(--${d.base});">Open Day Tab →</span>
           </div>
         </div>
@@ -890,7 +1183,12 @@
 
   function initLeafletAtlas() {
     const el = document.getElementById("atlasLeafletMap");
-    if (typeof L === "undefined" || atlasMap) return;
+    if (!el) return;
+    if (typeof L === "undefined" || !navigator.onLine) {
+      if (!atlasMap) el.innerHTML = `<div style="padding:32px;text-align:center;color:#e2ecef;"><strong>Offline Mode: Multi-Pin Tile Map Unavailable</strong><p style="font-size:0.86rem;color:#9eb7bf;">All route coordinates, stays, boat times, and Bahasa audio continue to work offline.</p></div>`;
+      return;
+    }
+    if (atlasMap) return;
     atlasMap = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([-8.55, 115.8], 9);
     voyagerLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(atlasMap);
     satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
@@ -1015,34 +1313,41 @@
     const entries = Object.entries(D.meta.weatherCoords);
     const cards = await Promise.all(entries.map(async ([key, c]) => {
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}&current=temperature_2m,precipitation_probability&daily=temperature_2m_max,precipitation_probability_max&forecast_days=7&timezone=Asia%2FMakassar`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}&current=temperature_2m,precipitation_probability&daily=temperature_2m_max,precipitation_probability_max,sunrise,sunset,uv_index_max&forecast_days=7&timezone=Asia%2FMakassar`;
         const res = await fetch(url);
         const data = await res.json();
         const temp = Math.round(data.current?.temperature_2m ?? 29);
         const rain = data.current?.precipitation_probability ?? 40;
+        const uvMax = Math.round(data.daily?.uv_index_max?.[0] ?? 9);
+        const sr = (data.daily?.sunrise?.[0] || "").slice(11, 16) || "06:15";
+        const ss = (data.daily?.sunset?.[0] || "").slice(11, 16) || "18:35";
         const dailyRain = data.daily?.precipitation_probability_max || [40, 50, 35, 60, 45, 30, 50];
-        const bars = dailyRain.map(r => `<div title="${r}% rain" style="flex:1;height:${Math.max(18, r)}%;background:var(--${key});border-radius:3px;opacity:0.8;"></div>`).join("");
+        const bars = dailyRain.map(r => `<div title="${r}% rain" style="flex:1;height:${Math.max(18, r)}%;background:var(--${key});border-radius:3px;opacity:0.82;"></div>`).join("");
         return `
           <div class="weather-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
                 <span class="badge badge-${key}">${c.name}</span>
-                <div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Now · Rain chance ~${rain}%</div>
+                <div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Now · Rain ~${rain}% · 🌅 ${sr} / 🌇 ${ss}</div>
               </div>
               <div class="mono" style="font-size:1.35rem;font-weight:700;">${temp}°C</div>
             </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="badge ${uvMax >= 8 ? "badge-pending" : "badge-neutral"}" style="font-size:0.68rem;">UV Max ${uvMax}${uvMax >= 8 ? " (Reef-Safe SPF50+)" : ""}</span>
+              ${rain >= 60 ? `<span class="badge badge-partial" style="font-size:0.68rem;">☂ Rain Swap Ready</span>` : ""}
+            </div>
             <div style="height:34px;display:flex;align-items:flex-end;gap:4px;padding-top:4px;border-top:1px solid var(--border);">${bars}</div>
-            <div style="font-size:0.7rem;color:var(--ink-muted);">7-day rain probability bars</div>
+            <div style="font-size:0.7rem;color:var(--ink-muted);">7-day rain probability bars (WITA)</div>
           </div>
         `;
       } catch {
         return `
           <div class="weather-card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div><span class="badge badge-${key}">${c.name}</span><div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Jan–Feb typical: 27–31°C</div></div>
+              <div><span class="badge badge-${key}">${c.name}</span><div style="font-size:0.76rem;color:var(--ink-muted);margin-top:4px;">Jan–Feb typical: 27–31°C · 🌅 06:15 / 🌇 18:35</div></div>
               <div class="mono" style="font-size:1.15rem;font-weight:700;">~29°C</div>
             </div>
-            <div style="font-size:0.72rem;color:var(--ink-muted);">Wet-season tropical showers possible</div>
+            <div style="font-size:0.72rem;color:var(--ink-muted);">High UV (8+) &amp; wet-season tropical showers possible</div>
           </div>
         `;
       }
@@ -1155,6 +1460,9 @@
             <span class="badge ${m.badge}">${m.dates}</span>
             <h1 class="hero-title" style="font-size:clamp(1.7rem,3vw,2.5rem);">${m.title}</h1>
             <p class="hero-desc">${m.vibe}</p>
+            ${(EX.destDays?.[activePlayDest] || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+              ${EX.destDays[activePlayDest].map(di => `<button type="button" class="scene-pill" data-play-jumpday="${di}">Day ${di + 1} (${D.days[di]?.label}) →</button>`).join("")}
+            </div>` : ""}
           </div>
           ${stay ? `<div class="hero-stats">
             <div class="stat-chip"><span class="lbl">Your Stay</span><span class="val">${stay.name}</span></div>
@@ -1323,6 +1631,9 @@
       playSat = !playSat;
       renderPlayPage();
     });
+    container.querySelectorAll("[data-play-jumpday]").forEach(b => {
+      b.addEventListener("click", () => window.INDO_APP_NAV?.openDay(Number(b.dataset.playJumpday)));
+    });
 
     container.querySelectorAll("#playPinList .pin-item-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1431,13 +1742,18 @@
 
       container.innerHTML = `
         <div class="day-scrubber-bar" id="dayScrubberBar">
-          ${D.days.map(x => `
+          ${D.days.map(x => {
+            const cks = EX.dayChecklists?.[x.idx] || [];
+            const doneCount = cks.filter((_, ci) => state.dayChecks?.[`${x.idx}-${ci}`]).length;
+            const hasN = Boolean((state.dayNotes[x.idx] || "").trim());
+            return `
             <button type="button" class="day-scrubber-pill base-${x.base} ${x.idx === activeStudioDay ? "active" : ""}" data-studio-day="${x.idx}">
-              <div class="mono" style="font-size:0.74rem;font-weight:700;">Day ${x.idx + 1}</div>
+              <div class="mono" style="font-size:0.74rem;font-weight:700;display:flex;justify-content:space-between;"><span>Day ${x.idx + 1}</span><span>${hasN ? "📝" : ""}</span></div>
               <div style="font-size:0.82rem;font-weight:700;">${x.label}</div>
-              <div class="sc-sub" style="font-size:0.68rem;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${x.base.toUpperCase()} · ${x.tag}</div>
+              <div class="sc-sub" style="font-size:0.68rem;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${x.base.toUpperCase()}${cks.length ? ` · ✓ ${doneCount}/${cks.length}` : ""}</div>
             </button>
-          `).join("")}
+          `;
+          }).join("")}
         </div>
 
         <div class="day-studio-shell base-${d.base}">
@@ -1688,22 +2004,41 @@
   function openDayDrawer(idx) {
     const d = D.days.find(x => x.idx === idx);
     if (!d) return;
-    document.getElementById("drawerMeta").textContent = `${d.dow} ${d.label} 2027 · Day ${d.idx + 1}`;
+    document.getElementById("drawerMeta").textContent = `${d.dow} ${d.label} 2027 · Day ${d.idx + 1} of 19`;
     const rb = EX.rainBackups[d.idx] || "";
+    const checks = EX.dayChecklists?.[d.idx] || [];
+    const baseImgs = { ubud: "assets/scene-1.jpg", gilit: "assets/scene-2.jpg", giliair: "assets/scene-3.jpg", kuta: "assets/scene-4.jpg" };
     const body = document.getElementById("drawerBody");
     body.innerHTML = `
+      <img src="${baseImgs[d.base] || "assets/scene-0.jpg"}" alt="${d.title}" style="width:100%;height:140px;object-fit:cover;border-radius:12px;" />
       <div>
-        <span class="badge badge-${d.base}">${d.base.toUpperCase()}</span>
-        <span class="badge badge-neutral">${d.tag}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div><span class="badge badge-${d.base}">${d.base.toUpperCase()}</span> <span class="badge badge-neutral">${d.tag}</span></div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-outline" id="drawerPrevBtn" style="padding:4px 10px;font-size:0.74rem;" ${d.idx === 0 ? "disabled" : ""}>← Prev</button>
+            <button type="button" class="btn-outline" id="drawerNextBtn" style="padding:4px 10px;font-size:0.74rem;" ${d.idx === D.days.length - 1 ? "disabled" : ""}>Next →</button>
+          </div>
+        </div>
         <h2 style="font-family:var(--font-display);margin:8px 0 6px;">${d.title}</h2>
         <p style="color:var(--ink-muted);margin:0 0 10px;">${d.summary}</p>
-        <button type="button" class="btn-outline" id="speakDayBtn">🔊 Listen to Day Briefing</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-primary" id="drawerOpenStudioBtn" style="padding:6px 13px;font-size:0.78rem;">Open Full Day Studio →</button>
+          <button type="button" class="btn-outline" id="speakDayBtn" style="padding:6px 13px;font-size:0.78rem;">🔊 Audio Briefing</button>
+        </div>
       </div>
       <div class="card">
-        <div style="margin-bottom:10px;"><strong>Morning:</strong><br/><span style="font-size:0.88rem;color:var(--ink-muted);">${d.morning}</span></div>
-        <div style="margin-bottom:10px;"><strong>Afternoon:</strong><br/><span style="font-size:0.88rem;color:var(--ink-muted);">${d.afternoon}</span></div>
-        <div><strong>Evening:</strong><br/><span style="font-size:0.88rem;color:var(--ink-muted);">${d.evening}</span></div>
+        <div style="margin-bottom:10px;"><strong>🌅 Morning:</strong><br/><span style="font-size:0.88rem;color:var(--ink-muted);">${d.morning}</span></div>
+        <div style="margin-bottom:10px;"><strong>☀️ Afternoon:</strong><br/><span style="font-size:0.88rem;color:var(--ink-muted);">${d.afternoon}</span></div>
+        <div><strong>🌙 Evening:</strong><br/><span style="font-size:0.88rem;color:var(--ink-muted);">${d.evening}</span></div>
       </div>
+      ${checks.length ? `<div class="card" style="display:flex;flex-direction:column;gap:6px;">
+        <strong style="font-size:0.86rem;">Day ${d.idx + 1} Checklist</strong>
+        ${checks.map((ck, ci) => {
+          const key = `${d.idx}-${ci}`;
+          const done = Boolean(state.dayChecks?.[key]);
+          return `<label class="check-item ${done ? "done" : ""}" style="padding:7px 10px;"><input type="checkbox" data-dr-ck="${key}" ${done ? "checked" : ""} /><span class="check-title" style="font-size:0.83rem;">${ck}</span></label>`;
+        }).join("")}
+      </div>` : ""}
       <div style="padding:12px 14px;background:var(--warn-soft);border-radius:12px;font-size:0.85rem;">
         <strong>Field Tip:</strong> ${d.tip}
       </div>
@@ -1713,6 +2048,19 @@
         <textarea id="drawerNoteInput" class="notes-box" placeholder="Add pickup times, driver WhatsApp, or plans for this day...">${state.dayNotes[d.idx] || ""}</textarea>
       </div>
     `;
+    document.getElementById("drawerPrevBtn")?.addEventListener("click", () => { if (d.idx > 0) openDayDrawer(d.idx - 1); });
+    document.getElementById("drawerNextBtn")?.addEventListener("click", () => { if (d.idx < D.days.length - 1) openDayDrawer(d.idx + 1); });
+    document.getElementById("drawerOpenStudioBtn")?.addEventListener("click", () => { drawer.classList.remove("open"); window.INDO_APP_NAV?.openDay(d.idx); });
+    body.querySelectorAll("[data-dr-ck]").forEach(cb => {
+      cb.addEventListener("change", () => {
+        state.dayChecks = state.dayChecks || {};
+        state.dayChecks[cb.dataset.drCk] = cb.checked;
+        saveState();
+        renderJourneyRibbon();
+        renderItinerary();
+        openDayDrawer(d.idx);
+      });
+    });
     document.getElementById("speakDayBtn").addEventListener("click", () => {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
@@ -1724,6 +2072,7 @@
     document.getElementById("drawerNoteInput").addEventListener("input", e => {
       state.dayNotes[d.idx] = e.target.value;
       saveState();
+      renderJourneyRibbon();
       renderItinerary();
     });
     drawer.classList.add("open");
@@ -1736,7 +2085,12 @@
   let staysAtmMap = null;
   function initStaysAtmMap() {
     const box = document.getElementById("staysAtmMapBox");
-    if (!box || typeof L === "undefined" || staysAtmMap) return;
+    if (!box) return;
+    if (typeof L === "undefined" || !navigator.onLine) {
+      if (!staysAtmMap) box.innerHTML = `<div style="padding:28px;text-align:center;color:#e2ecef;"><strong>Offline Mode: ATM Map Tiles Unavailable</strong><p style="font-size:0.84rem;color:#9eb7bf;">All stay addresses, ATM walking notes, and WhatsApp links remain available above.</p></div>`;
+      return;
+    }
+    if (staysAtmMap) return;
     staysAtmMap = L.map(box, { scrollWheelZoom: false }).setView([-8.58, 115.8], 9);
     const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(staysAtmMap);
     const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri" });
@@ -1867,15 +2221,21 @@
               ${s.whatsapp ? `<a href="${waLink(s.whatsapp, `Hi ${s.name}, I'm Michael Stewart, arriving ${s.dates}.`)}" target="_blank" rel="noopener" class="btn-wa">💬 WhatsApp Stay ↗</a>` : ""}
               ${s.manageWhatsapp ? `<a href="${waLink(s.manageWhatsapp, `Hi Mowie's, managing my Deluxe Studio booking (4–9 Feb 2027) for Michael Stewart.`)}" target="_blank" rel="noopener" class="btn-wa" style="background:#0f573c;border-color:#0b422d;">💬 Manage ↗</a>` : ""}
               ${!s.whatsapp && s.phone ? `<a href="${telLink(s.phone)}" class="btn-tel">📞 Call ${s.phone}</a>` : ""}
+              <button type="button" class="btn-outline" data-stay-copy="${s.address.replace(/"/g, "&quot;")}">Copy Address</button>
+              <button type="button" class="btn-outline" data-stay-dc="${s.id}">🚖 Driver Card</button>
               <a href="${s.propertyUrl}" target="_blank" rel="noopener" class="btn-primary">Property Page ↗</a>
               <a href="${s.mapUrl}" target="_blank" rel="noopener" class="btn-outline">Google Map ↗</a>
-              <button type="button" class="btn-outline" data-stay-play="${s.id}">Open Play Page →</button>
+              <button type="button" class="btn-outline" data-stay-play="${s.id}">Play Page →</button>
             </div>
             ${s.contactNote ? `<div style="font-size:0.76rem;color:var(--ink-muted);">${s.contactNote}</div>` : ""}
           </div>
         </article>
       `;
     }).join("");
+
+    document.querySelectorAll("[data-stay-copy]").forEach(b => b.addEventListener("click", () => copyText(b.dataset.stayCopy, "Stay address copied")));
+    const stayToDc = { ubud: "dc-artini", gilit: "dc-mantadive", giliair: "dc-mowies", kuta: "dc-oasis" };
+    document.querySelectorAll("[data-stay-dc]").forEach(b => b.addEventListener("click", () => openDriverCard(stayToDc[b.dataset.stayDc])));
 
     document.querySelectorAll("[data-stay-photo]").forEach(img => {
       img.addEventListener("click", () => {
@@ -1903,7 +2263,7 @@
             <span class="mono" style="font-weight:700;">${f.code}</span>
           </div>
           <h4 style="font-family:var(--font-display);font-size:1.15rem;margin:8px 0 2px;">${f.route}</h4>
-          <div style="font-size:0.82rem;color:var(--ink-muted);margin-bottom:8px;">${f.date} · ${f.airline}</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);margin-bottom:8px;">${f.date} · ${f.airline} · <span class="mono">CNS is +2h vs Bali/Lombok</span></div>
           <div class="mono" style="font-size:0.86rem;background:var(--surface-alt);padding:8px 10px;border-radius:8px;">
             ${f.departTime} → ${f.arriveTime} (${f.duration})
           </div>
@@ -1912,6 +2272,7 @@
           ${f.contactNote ? `<div style="font-size:0.76rem;color:var(--gilit);font-weight:600;">${f.contactNote}</div>` : ""}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          ${f.statusUrl ? `<a href="${f.statusUrl}" target="_blank" rel="noopener" class="btn-primary" style="padding:6px 12px;font-size:0.76rem;">Live Status ↗</a>` : ""}
           ${f.whatsapp ? `<a href="${waLink(f.whatsapp, `Hi TransNusa, enquiry regarding flight ${f.code} (LOP-DPS on 12 Feb 2027) for Michael Stewart.`)}" target="_blank" rel="noopener" class="btn-wa">💬 WhatsApp ↗</a>` : ""}
           ${f.phoneOverseas ? `<a href="${telLink(f.phoneOverseas)}" class="btn-tel">📞 ${f.phoneOverseas}</a>` : ""}
           ${f.phoneAu ? `<a href="${telLink(f.phoneAu)}" class="btn-tel">📞 AU ${f.phoneAu}</a>` : ""}
@@ -1954,18 +2315,22 @@
 
   function renderBoats(sortBy = "dep") {
     document.getElementById("boatLeg1Sub").textContent = D.boats.leg1.subtitle;
-    document.getElementById("boatLeg1Pick").textContent = D.boats.leg1.pickNote;
+    document.getElementById("boatLeg1Pick").innerHTML = `${D.boats.leg1.pickNote} <span class="badge badge-paid" style="margin-left:8px;">Preferred: ${state.preferredBoat || "BlueWater Express"}</span>`;
     const rows = [...D.boats.leg1.sailings].sort((a, b) => {
       if (sortBy === "aud") return (a.aud ?? 999) - (b.aud ?? 999);
       return a.dep.localeCompare(b.dep);
     });
     document.getElementById("boatLeg1Table").innerHTML = rows.map(r => {
-      const isPick = r.note.includes("Planning target") || r.note.includes("Lowest AUD");
+      const isPref = state.preferredBoat === r.operator;
+      const isPick = isPref || r.note.includes("Planning target") || r.note.includes("Lowest AUD");
       return `
         <tr class="${isPick ? "pick-row" : ""}">
           <td>
             <a href="${r.url}" target="_blank" rel="noopener"><strong>${r.operator}</strong> ↗</a>
-            ${r.whatsapp ? `<div style="margin-top:4px;"><a href="${waLink(r.whatsapp, `Hi ${r.operator}, checking Padang Bai to Gili Trawangan ${r.dep} sailing on 30 Jan 2027 (1 pax, Ubud pickup).`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:3px 8px;font-size:0.7rem;">💬 WhatsApp ↗</a></div>` : ""}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;align-items:center;">
+              <button type="button" class="shortlist-btn ${isPref ? "saved" : ""}" data-pref-boat="${r.operator}" style="padding:2px 8px;font-size:0.68rem;">${isPref ? "Selected ★" : "Select"}</button>
+              ${r.whatsapp ? `<a href="${waLink(r.whatsapp, `Hi ${r.operator}, checking Padang Bai to Gili Trawangan ${r.dep} sailing on 30 Jan 2027 (1 pax, Ubud pickup).`)}" target="_blank" rel="noopener" class="btn-wa" style="padding:3px 8px;font-size:0.7rem;">💬 WhatsApp ↗</a>` : ""}
+            </div>
           </td>
           <td>${r.vessel}</td>
           <td class="mono">${r.dep}</td>
@@ -1977,6 +2342,14 @@
         </tr>
       `;
     }).join("");
+    document.querySelectorAll("[data-pref-boat]").forEach(b => {
+      b.addEventListener("click", () => {
+        state.preferredBoat = b.dataset.prefBoat;
+        saveState();
+        showToast(`Preferred Leg 1 boat: ${state.preferredBoat}`);
+        renderBoats(sortBy);
+      });
+    });
 
     document.getElementById("boatLegs23").innerHTML = `
       <article class="card">
@@ -2079,7 +2452,8 @@
 
       document.getElementById("kutaWetBtn").addEventListener("click", () => { kutaWetMode = !kutaWetMode; renderExplore(); });
 
-      if (typeof L !== "undefined") {
+      if (loopMap) { try { loopMap.remove(); } catch {} loopMap = null; }
+      if (typeof L !== "undefined" && navigator.onLine) {
         setTimeout(() => {
           const box = document.getElementById("kutaLoopMapBox");
           if (!box) return;
@@ -2100,11 +2474,18 @@
             if (c) L.marker(c, { icon: makePinIcon("#c94228", `W${i + 1}`, 24) }).addTo(loopMap).bindPopup(`<strong>${s.name}</strong><br/>${s.time}`);
           });
         }, 50);
+      } else {
+        const box = document.getElementById("kutaLoopMapBox");
+        if (box) box.innerHTML = `<div style="padding:28px;text-align:center;color:#e2ecef;"><strong>Offline Mode: Kuta Loop Map Tiles Unavailable</strong><p style="font-size:0.84rem;color:#9eb7bf;">All East &amp; West loop stops, timings, and Google Route links remain active below.</p></div>`;
       }
     } else if (exploreTab === "meno") {
       const m = D.giliMeno;
       const menoImgs = ["assets/scene-2.jpg", "assets/photos/e20.webp", "assets/photos/e21.webp", "assets/photos/e15.webp", "assets/photos/e16.webp"];
       el.innerHTML = `
+        <div class="card" style="background:var(--gilit-card);margin-bottom:16px;">
+          <strong>Quick Boat Cost &amp; Schedule Comparator (Gili T ↔ Gili Meno):</strong><br/>
+          <span style="font-size:0.86rem;">Public Slow Hopper (~Rp 80k return · 09:30 out / 15:50 back) vs Fast Speedboat (~Rp 170k return · hourly) vs Private Charter (~Rp 350k–500k one-way).</span>
+        </div>
         <p style="font-size:0.94rem;color:var(--ink-muted);margin:0 0 16px;">${m.subtitle}</p>
         <div class="grid-3" style="margin-bottom:20px;">
           ${m.lounges.map((l, idx) => `
@@ -2278,6 +2659,45 @@
     return tags;
   }
 
+  let foodQuick = "all";
+  document.querySelectorAll("#foodQuickPills .pill-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      foodQuick = b.dataset.fquick;
+      document.querySelectorAll("#foodQuickPills .pill-btn").forEach(x => x.classList.toggle("active", x === b));
+      renderFood();
+    });
+  });
+
+  function getFilteredFood() {
+    return D.food.filter(item => {
+      if (foodDest === "shortlist") { if (!state.shortlist.includes(item.id)) return false; }
+      else if (foodDest !== "all" && item.dest !== foodDest) return false;
+      if (foodCat !== "all" && item.cat !== foodCat) return false;
+      if (foodTier !== "all" && getTier(item) !== foodTier) return false;
+      if (foodQuick === "coffee" && item.cat !== "Coffee" && item.cat !== "Bakery") return false;
+      if (foodQuick === "warung" && item.cat !== "Warung") return false;
+      if (foodQuick === "market" && item.cat !== "Market" && item.cat !== "Street") return false;
+      if (foodQuick === "special" && item.cat !== "Special") return false;
+      if (foodQuick === "veg" && !getFoodTags(item).includes("Veg-Friendly")) return false;
+      if (foodQuick === "walkable" && !getFoodTags(item).includes("Walkable")) return false;
+      if (foodQuery) {
+        const hay = `${item.name} ${item.area} ${item.tryDish} ${item.why}`.toLowerCase();
+        if (!hay.includes(foodQuery)) return false;
+      }
+      return true;
+    });
+  }
+
+  document.getElementById("surpriseFoodBtn")?.addEventListener("click", () => {
+    const pool = getFilteredFood();
+    if (!pool.length) { showToast("No spots in current filter to pick from"); return; }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById("photoModalTitle").textContent = `🎲 Tonight's Pick: ${pick.name} (${pick.dest.toUpperCase()} · ${pick.budget})`;
+    document.getElementById("photoModalImg").src = pick.photo;
+    document.getElementById("photoModal").classList.add("open");
+    showToast(`Try ${pick.name}: ${pick.tryDish}`);
+  });
+
   function renderFood() {
     document.getElementById("shortlistCount").textContent = state.shortlist.length;
     const curatedBox = document.getElementById("foodBaseCuratedBox");
@@ -2296,17 +2716,7 @@
       ` : "";
     }
 
-    const filtered = D.food.filter(item => {
-      if (foodDest === "shortlist") { if (!state.shortlist.includes(item.id)) return false; }
-      else if (foodDest !== "all" && item.dest !== foodDest) return false;
-      if (foodCat !== "all" && item.cat !== foodCat) return false;
-      if (foodTier !== "all" && getTier(item) !== foodTier) return false;
-      if (foodQuery) {
-        const hay = `${item.name} ${item.area} ${item.tryDish} ${item.why}`.toLowerCase();
-        if (!hay.includes(foodQuery)) return false;
-      }
-      return true;
-    });
+    const filtered = getFilteredFood();
 
     const grid = document.getElementById("foodGrid");
     if (!filtered.length) {
@@ -2370,9 +2780,8 @@
 
   document.getElementById("copyShortlistBtn").addEventListener("click", () => {
     const items = D.food.filter(f => state.shortlist.includes(f.id)).map(f => `• ${f.name} (${f.dest.toUpperCase()}) — ${f.tryDish}`);
-    const text = items.length ? items.join("\n") : "No food spots shortlisted yet.";
-    navigator.clipboard?.writeText(text);
-    alert(items.length ? `Copied ${items.length} shortlisted venues to clipboard!` : "Shortlist is empty — click '+ Shortlist' on any venue card first.");
+    if (!items.length) { showToast("Shortlist is empty — tap '+ Shortlist' on any venue card"); return; }
+    copyText(items.join("\n"), `Copied ${items.length} shortlisted venues`);
   });
 
   // --- Budget & FX ---
@@ -2409,52 +2818,148 @@
       document.getElementById("fxRateNote").innerHTML = `Reference rate: 1 AUD ≈ <strong>${fxRate.toLocaleString()}</strong> IDR`;
     });
 
+  document.querySelectorAll("#fxQuickPresets [data-fx-idr]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idr = Number(btn.dataset.fxIdr);
+      calcIdr.value = idr;
+      calcAud.value = (idr / fxRate).toFixed(2);
+    });
+  });
+
+  let budgetCatFilter = "all";
+  document.querySelectorAll("#budgetCatPills .pill-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      budgetCatFilter = b.dataset.bcat;
+      document.querySelectorAll("#budgetCatPills .pill-btn").forEach(x => x.classList.toggle("active", x === b));
+      renderBudget();
+    });
+  });
+
+  function getMergedBudgetItems() {
+    return D.budgetPresets.map((b, idx) => {
+      const ov = state.budgetOverrides?.[idx] || {};
+      return { ...b, idx, status: ov.status || b.status, aud: ov.aud !== undefined ? Number(ov.aud) : b.aud, idr: ov.idr !== undefined ? Number(ov.idr) : b.idr };
+    });
+  }
+
+  function renderGiliCashTracker() {
+    const el = document.getElementById("giliCashBody");
+    if (!el) return;
+    const budget = 4500000;
+    const spentList = state.giliCashSpent || [];
+    const spent = spentList.reduce((acc, x) => acc + Number(x.idr || 0), 0);
+    const rem = Math.max(0, budget - spent);
+    const pct = Math.min(100, Math.round((spent / budget) * 100));
+    el.innerHTML = `
+      <div style="font-size:0.82rem;margin-bottom:6px;"><strong>Withdraw 29 Jan:</strong> Rp 3,000,000 + Rp 1.5M buffer (Rp 4.5M total)</div>
+      <div class="mono" style="font-size:0.86rem;font-weight:700;color:${pct > 85 ? "var(--danger)" : "var(--ubud)"};">Spent: Rp ${spent.toLocaleString()} · Left: Rp ${rem.toLocaleString()}</div>
+      <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" style="width:${pct}%;background:${pct > 85 ? "var(--danger)" : "var(--gilit)"};"></div></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+        <button type="button" class="pill-btn" data-gcash="50000" style="padding:4px 8px;font-size:0.72rem;">+50k</button>
+        <button type="button" class="pill-btn" data-gcash="100000" style="padding:4px 8px;font-size:0.72rem;">+100k</button>
+        <button type="button" class="pill-btn" data-gcash="250000" style="padding:4px 8px;font-size:0.72rem;">+250k</button>
+        ${spentList.length ? `<button type="button" class="pill-btn" id="undoGiliCashBtn" style="padding:4px 8px;font-size:0.72rem;">Undo</button>` : ""}
+      </div>
+    `;
+    el.querySelectorAll("[data-gcash]").forEach(b => b.addEventListener("click", () => {
+      state.giliCashSpent = state.giliCashSpent || [];
+      state.giliCashSpent.push({ idr: Number(b.dataset.gcash), at: new Date().toISOString() });
+      saveState();
+      renderGiliCashTracker();
+    }));
+    document.getElementById("undoGiliCashBtn")?.addEventListener("click", () => {
+      state.giliCashSpent?.pop();
+      saveState();
+      renderGiliCashTracker();
+    });
+  }
+
   function renderBudget() {
+    renderGiliCashTracker();
+    const items = getMergedBudgetItems();
     let paidAud = 0, dueAud = 0, estAud = 0;
-    D.budgetPresets.forEach(b => {
-      if (b.status === "Paid" || b.status === "Confirmed") paidAud += b.aud;
+    const catTotals = {};
+    items.forEach(b => {
+      catTotals[b.category] = (catTotals[b.category] || 0) + (b.aud || 0);
+      if (b.status === "Paid" || b.status === "Confirmed" || b.status === "Booked ✓") paidAud += b.aud;
       else if (b.status === "To Pay" || b.status.includes("Scheduled")) dueAud += b.aud;
       else estAud += b.aud;
     });
-    state.customExpenses.forEach(ex => { estAud += Number(ex.aud || 0); });
+    state.customExpenses.forEach(ex => {
+      const a = Number(ex.aud || 0);
+      estAud += a;
+      catTotals[ex.cat || "Other"] = (catTotals[ex.cat || "Other"] || 0) + a;
+    });
     const grandTotal = Math.max(1, paidAud + dueAud + estAud);
     const paidPct = Math.round((paidAud / grandTotal) * 100);
     const duePct = Math.round((dueAud / grandTotal) * 100);
 
+    const catBarsHtml = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([cat, val]) => `
+      <div class="cat-bar-row">
+        <div style="display:flex;justify-content:space-between;font-size:0.72rem;"><span>${cat}</span><span class="mono">$${Math.round(val)}</span></div>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${Math.round((val / grandTotal) * 100)}%;"></div></div>
+      </div>
+    `).join("");
+
     document.getElementById("budgetSummaryCard").innerHTML = `
       <h3 style="margin:0 0 10px;font-family:var(--font-display);">Budget Snapshot</h3>
-      <div style="display:flex;align-items:center;gap:14px;">
-        <svg width="74" height="74" viewBox="0 0 36 36" style="flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">
+        <svg width="70" height="70" viewBox="0 0 36 36" style="flex-shrink:0;">
           <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--surface-alt)" stroke-width="4.2"/>
           <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--ubud)" stroke-width="4.2" stroke-dasharray="${paidPct} ${100 - paidPct}" stroke-dashoffset="25"/>
           <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--kuta)" stroke-width="4.2" stroke-dasharray="${duePct} ${100 - duePct}" stroke-dashoffset="${25 - paidPct}"/>
         </svg>
-        <div style="font-size:0.82rem;display:flex;flex-direction:column;gap:3px;">
+        <div style="font-size:0.8rem;display:flex;flex-direction:column;gap:2px;">
           <div><strong style="color:var(--ubud);">■ Paid:</strong> AUD $${paidAud.toLocaleString()}</div>
-          <div><strong style="color:var(--kuta);">■ Due / Scheduled:</strong> AUD $${dueAud.toLocaleString()}</div>
-          <div><strong style="color:var(--ink-muted);">■ Est. Boats/Drivers/Cash:</strong> AUD $${estAud.toLocaleString()}</div>
+          <div><strong style="color:var(--kuta);">■ Due / Sched:</strong> AUD $${dueAud.toLocaleString()}</div>
+          <div><strong style="color:var(--ink-muted);">■ Est. Remaining:</strong> AUD $${estAud.toLocaleString()}</div>
         </div>
       </div>
+      ${catBarsHtml}
     `;
 
-    document.getElementById("budgetTableBody").innerHTML = D.budgetPresets.map(b => {
-      const cls = b.status === "Paid" || b.status === "Confirmed" ? "badge-paid" : b.status === "To Pay" ? "badge-pending" : "badge-partial";
+    const visibleItems = budgetCatFilter === "all" ? items : items.filter(b => b.category === budgetCatFilter);
+    const cycleStatus = ["To Book", "To Pay", "Booked ✓", "Paid"];
+    document.getElementById("budgetTableBody").innerHTML = visibleItems.map(b => {
+      const cls = b.status === "Paid" || b.status === "Confirmed" || b.status === "Booked ✓" ? "badge-paid" : b.status === "To Pay" ? "badge-pending" : "badge-partial";
       return `
         <tr>
           <td><strong>${b.item}</strong></td>
           <td>${b.category}</td>
-          <td><span class="badge ${cls}">${b.status}</span></td>
-          <td class="mono">${b.aud ? `$${b.aud}` : "—"}</td>
+          <td><button type="button" class="badge ${cls}" data-b-status="${b.idx}" title="Tap to cycle status">${b.status} ↻</button></td>
+          <td class="mono"><input type="number" class="search-input" style="min-width:74px;width:78px;padding:3px 7px;border-radius:7px;font-size:0.8rem;" value="${b.aud || ""}" placeholder="AUD" data-b-aud="${b.idx}" /></td>
           <td class="mono">${b.idr ? `Rp ${b.idr.toLocaleString()}` : "—"}</td>
           <td style="font-size:0.8rem;color:var(--ink-muted);">${b.note}</td>
         </tr>
       `;
     }).join("");
 
+    document.querySelectorAll("[data-b-status]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.bStatus);
+        const cur = (state.budgetOverrides?.[idx]?.status) || D.budgetPresets[idx].status;
+        const next = cycleStatus[(cycleStatus.indexOf(cur) + 1) % cycleStatus.length];
+        state.budgetOverrides = state.budgetOverrides || {};
+        state.budgetOverrides[idx] = { ...(state.budgetOverrides[idx] || {}), status: next };
+        saveState();
+        renderBudget();
+      });
+    });
+    document.querySelectorAll("[data-b-aud]").forEach(inp => {
+      inp.addEventListener("change", () => {
+        const idx = Number(inp.dataset.bAud);
+        const aud = Number(inp.value) || 0;
+        state.budgetOverrides = state.budgetOverrides || {};
+        state.budgetOverrides[idx] = { ...(state.budgetOverrides[idx] || {}), aud };
+        saveState();
+        renderBudget();
+      });
+    });
+
     const list = document.getElementById("customExpensesList");
     list.innerHTML = state.customExpenses.map((ex, i) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--surface-alt);border-radius:8px;font-size:0.85rem;">
-        <span><strong>${ex.title}</strong> · ${ex.aud ? `AUD $${ex.aud}` : ""} ${ex.idr ? `IDR ${Number(ex.idr).toLocaleString()}` : ""}</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--surface-alt);border-radius:8px;font-size:0.85rem;gap:8px;flex-wrap:wrap;">
+        <span><strong>${ex.title}</strong> <span class="badge badge-neutral">${ex.cat || "Other"} · ${ex.pay || "Card"}</span> · ${ex.aud ? `AUD $${ex.aud}` : ""} ${ex.idr ? `IDR ${Number(ex.idr).toLocaleString()}` : ""}</span>
         <button type="button" class="btn-outline" data-del-exp="${i}" style="padding:4px 10px;">Remove</button>
       </div>
     `).join("");
@@ -2464,16 +2969,34 @@
   }
   renderBudget();
 
+  document.getElementById("exportBudgetCsvBtn")?.addEventListener("click", () => {
+    const items = getMergedBudgetItems();
+    const lines = ["Item,Category,Status,AUD,IDR,Notes"];
+    items.forEach(b => lines.push(`"${b.item.replace(/"/g, '""')}","${b.category}","${b.status}",${b.aud || 0},${b.idr || 0},"${(b.note || "").replace(/"/g, '""')}"`));
+    state.customExpenses.forEach(ex => lines.push(`"${ex.title.replace(/"/g, '""')}","${ex.cat || "Custom"}","Custom (${ex.pay || "Card"})",${ex.aud || 0},${ex.idr || 0},""`));
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "indonesia-2027-budget.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Budget CSV exported");
+  });
+
   document.getElementById("customExpenseForm").addEventListener("submit", e => {
     e.preventDefault();
     const title = document.getElementById("expTitle").value.trim();
+    const cat = document.getElementById("expCat")?.value || "Other";
+    const pay = document.getElementById("expPay")?.value || "Card";
     const aud = document.getElementById("expAud").value;
     const idr = document.getElementById("expIdr").value;
     if (!title) return;
-    state.customExpenses.push({ title, aud, idr });
+    state.customExpenses.push({ title, cat, pay, aud, idr });
     saveState();
     e.target.reset();
     renderBudget();
+    showToast(`Added ${title} to budget`);
   });
 
   // --- Prep & Packing ---
@@ -2577,7 +3100,50 @@
     `;
   }
 
+  document.getElementById("copyPolicyBtn")?.addEventListener("click", () => copyText("726000387575", "Medibank Policy #"));
+
+  function renderPrepTimelineAndIntel() {
+    const tl = document.getElementById("prepTimelineCard");
+    if (tl) {
+      const milestones = [
+        { when: "T-6 Weeks (Mid Dec)", title: "GP / Travel Clinic & Meds", note: "Hep A, Typhoid, Rabies/JE, Malaria advice + BPOM original-box prescriptions." },
+        { when: "T-3 Weeks (Early Jan)", title: "Lock Boats, Drivers & eSIM", note: "Book 30 Jan Padang Bai boat, Kuta driver (10–11 Feb), Telkomsel eSIM & confirm Oasis balance." },
+        { when: "T-3 Days (22–25 Jan)", title: "All Indonesia QR + Artini Payment", note: "Submit free All Indonesia card (Kab. Gianyar + e-VOA #), save QR offline; 22 Jan Artini 2 pay." },
+        { when: "T-Day (25 Jan · 19:15)", title: "Depart CNS (JQ90) → DPS 21:55", note: "Offline Google Maps + Drive PDFs + Grab Lounge/Driver card ready." }
+      ];
+      tl.innerHTML = `
+        <h3 style="margin:0 0 12px;font-family:var(--font-display);">Pre-Trip Countdown Milestones (T-6 Weeks → T-Day)</h3>
+        <div class="grid-4">
+          ${milestones.map(m => `<div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:12px;">
+            <div class="mono" style="font-size:0.74rem;font-weight:700;color:var(--gilit);">${m.when}</div>
+            <div style="font-weight:700;font-size:0.9rem;margin:4px 0;">${m.title}</div>
+            <div style="font-size:0.78rem;color:var(--ink-muted);">${m.note}</div>
+          </div>`).join("")}
+        </div>
+      `;
+    }
+    const fi = document.getElementById("fieldIntelCard");
+    if (fi && EX.fieldIntel) {
+      fi.innerHTML = `
+        <h3 style="margin:0 0 4px;font-family:var(--font-display);">2027 Field Intelligence · Bali, Gilis &amp; Lombok</h3>
+        <p style="margin:0 0 14px;font-size:0.84rem;color:var(--ink-muted);">Verified on-the-ground rules: DPS Autogates, GrabCar Lounge, Telkomsel eSIM, Padang Bai swell, Gili water &amp; Lombok etiquette.</p>
+        <div class="grid-2">
+          ${EX.fieldIntel.map(item => `
+            <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:13px 15px;">
+              <span class="badge ${item.badge}" style="margin-bottom:6px;">${item.cat}</span>
+              <h4 style="margin:0 0 6px;font-family:var(--font-display);font-size:1.02rem;">${item.title}</h4>
+              <ul style="margin:0;padding-left:18px;font-size:0.8rem;color:var(--ink-muted);display:flex;flex-direction:column;gap:4px;">
+                ${item.points.map(pt => `<li>${pt}</li>`).join("")}
+              </ul>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+  }
+
   function renderPrep() {
+    renderPrepTimelineAndIntel();
     renderContactsDirectory();
     const orgDoneCount = D.organiseChecklist.filter(o => state.orgDone[o.id]).length;
     document.getElementById("orgProgressBadge").textContent = `${orgDoneCount} / ${D.organiseChecklist.length} done`;
@@ -2700,6 +3266,23 @@
     window.speechSynthesis.speak(utt);
   }
 
+  function renderNumbersCheat() {
+    const box = document.getElementById("numbersCheatBox");
+    if (!box || !EX.numbersCheatSheet) return;
+    box.innerHTML = `
+      <strong style="font-family:var(--font-display);font-size:1.02rem;display:block;margin-bottom:8px;">Essential Numbers &amp; Rupiah Bargaining Cheat-Sheet (Tap to Hear)</strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${EX.numbersCheatSheet.map(n => `
+          <button type="button" class="pill-btn" data-num-say="${n.id}" style="font-size:0.78rem;">
+            <strong>${n.en}</strong> · ${n.id} <span class="mono" style="font-size:0.7rem;opacity:0.8;">(${n.say})</span> 🔊
+          </button>
+        `).join("")}
+      </div>
+    `;
+    box.querySelectorAll("[data-num-say]").forEach(b => b.addEventListener("click", () => speakIndonesian(b.dataset.numSay)));
+  }
+  renderNumbersCheat();
+
   function renderPhrases() {
     state.favPhrases = state.favPhrases || [];
     const items = D.phrases.filter(p => {
@@ -2708,7 +3291,7 @@
       if (phraseQuery && !`${p.id} ${p.en} ${p.say}`.toLowerCase().includes(phraseQuery)) return false;
       return true;
     });
-    document.getElementById("phrasesGrid").innerHTML = items.map(p => {
+    document.getElementById("phrasesGrid").innerHTML = items.map((p, idx) => {
       const isFav = state.favPhrases.includes(p.id);
       return `
       <div class="phrase-card">
@@ -2719,6 +3302,7 @@
           <div class="mono" style="font-size:0.75rem;color:var(--ink-muted);margin-top:2px;">Say: ${p.say}</div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="shortlist-btn" data-big-phrase="${idx}" title="Show full-screen card">⛶</button>
           <button type="button" class="shortlist-btn ${isFav ? "saved" : ""}" data-fav-phrase="${p.id.replace(/"/g, "&quot;")}" title="Pin favourite phrase">${isFav ? "★" : "☆"}</button>
           <button type="button" class="speak-btn" data-speak="${p.id.replace(/"/g, "&quot;")}" title="Listen in Indonesian">🔊</button>
         </div>
@@ -2726,6 +3310,9 @@
     `;
     }).join("") || `<div class="card">No phrases in this filter yet — tap ☆ on any phrase to star it.</div>`;
 
+    document.querySelectorAll("[data-big-phrase]").forEach(btn => {
+      btn.addEventListener("click", () => openBigPhrase(items[Number(btn.dataset.bigPhrase)]));
+    });
     document.querySelectorAll("[data-speak]").forEach(btn => {
       btn.addEventListener("click", () => speakIndonesian(btn.dataset.speak));
     });
@@ -2743,11 +3330,16 @@
 
   function renderQuiz() {
     const p = D.phrases[quizIdx % D.phrases.length];
+    const best = Math.max(state.quizBest || 0, quizScore);
+    if (best !== state.quizBest) { state.quizBest = best; saveState(); }
     document.getElementById("langQuizArea").innerHTML = `
       <div class="card" style="max-width:620px;margin:0 auto;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap;">
           <span class="badge badge-neutral">Card ${(quizIdx % D.phrases.length) + 1} / ${D.phrases.length}</span>
-          <span class="badge badge-paid">Mastered: ${quizScore}</span>
+          <div style="display:flex;gap:6px;">
+            <span class="badge badge-paid">Session: ${quizScore}</span>
+            <span class="badge badge-partial">Best: ${best}</span>
+          </div>
         </div>
         <div class="flashcard-box" id="flashcardBox">
           <span class="badge badge-gilit">${p.cat}</span>
@@ -2766,7 +3358,7 @@
     document.getElementById("flashcardBox").addEventListener("click", () => { quizFlipped = !quizFlipped; renderQuiz(); });
     document.getElementById("quizSpeakBtn").addEventListener("click", () => speakIndonesian(p.id));
     document.getElementById("quizNextBtn").addEventListener("click", () => { quizIdx++; quizFlipped = false; renderQuiz(); });
-    document.getElementById("quizGotItBtn").addEventListener("click", () => { quizScore++; quizIdx++; quizFlipped = false; renderQuiz(); });
+    document.getElementById("quizGotItBtn").addEventListener("click", () => { quizScore++; if (quizScore > (state.quizBest || 0)) { state.quizBest = quizScore; saveState(); } quizIdx++; quizFlipped = false; renderQuiz(); });
   }
 
   // --- Command Palette ---
@@ -2820,7 +3412,16 @@
   cmdInput.addEventListener("input", e => renderCmdResults(e.target.value));
   document.addEventListener("keydown", e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmd(); }
-    if (e.key === "Escape") { cmdModal.classList.remove("open"); sosModal.classList.remove("open"); photoModal.classList.remove("open"); videoModal.classList.remove("open"); }
+    if (e.key === "Escape") {
+      cmdModal.classList.remove("open"); sosModal.classList.remove("open"); photoModal.classList.remove("open");
+      closeVideo(); driverModal?.classList.remove("open"); bigPhraseModal?.classList.remove("open");
+      moreSheet?.classList.remove("open"); drawer.classList.remove("open");
+    }
+    const tag = document.activeElement?.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && itinMode === "studio" && document.getElementById("view-itinerary")?.classList.contains("active")) {
+      if (e.key === "ArrowLeft" && activeStudioDay > 0) { activeStudioDay--; renderItinerary(); }
+      if (e.key === "ArrowRight" && activeStudioDay < D.days.length - 1) { activeStudioDay++; renderItinerary(); }
+    }
   });
 
   // --- Emergency SOS, Photo, Video & Print ---
@@ -2877,17 +3478,20 @@
         state = { ...defaultState, ...parsed };
         saveState();
         document.documentElement.classList.toggle("text-large", Boolean(state.textLarge));
+        document.documentElement.classList.toggle("theme-dark", Boolean(state.darkMode));
         renderReadiness();
+        renderSimTripBar();
         renderNextUpBanner();
+        renderJourneyRibbon();
         renderItinerary();
         renderStays();
         renderFood();
         renderBudget();
         renderPrep();
         renderPhrases();
-        alert("Backup restored cleanly!");
+        showToast("Backup restored cleanly!");
       } catch {
-        alert("Could not read that backup JSON file.");
+        showToast("Could not read that backup JSON file");
       }
     };
     reader.readAsText(file);
