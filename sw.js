@@ -1,4 +1,4 @@
-const CACHE_NAME = "indo2027-atlas-v1";
+const CACHE_NAME = "indo2027-atlas-v2";
 const CORE_ASSETS = [
   "/",
   "/index.html",

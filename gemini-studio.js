@@ -179,13 +179,15 @@
       </div>
     </div>
     <div class="gemini-log" id="geminiLog">
-      <div class="gemini-msg bot">Hi Michael! I know your 25 Jan – 12 Feb 2027 bookings, Medibank #726000387575, 2027 holidays, your shortlist &amp; Gili cash tracker. Ask away!</div>
+      <div class="gemini-msg bot">Hi Michael! I know your 25 Jan – 12 Feb 2027 bookings, live music &amp; dance schedules (Ubud &amp; Kuta), walking rings around your stays, Medibank #726000387575 &amp; Gili cash tracker. Ask away!</div>
     </div>
     <div class="gemini-chips">
+      <button type="button" class="gemini-chip" data-gq="Tonight's Live Music">🎵 Tonight's Live Music</button>
+      <button type="button" class="gemini-chip" data-gq="Steps From My Stay">🚶 Steps From My Stay</button>
+      <button type="button" class="gemini-chip" data-gq="Rain Plan Now">☔ Rain Plan Now</button>
       <button type="button" class="gemini-chip" data-gq="2027 Holidays & Ramadan">🌙 2027 Holidays</button>
       <button type="button" class="gemini-chip" data-gq="Open Driver Card">🚖 Driver Card</button>
       <button type="button" class="gemini-chip" data-gq="Gili Cash & ATMs">🏧 Gili Cash &amp; ATMs</button>
-      <button type="button" class="gemini-chip" data-gq="DPS Arrival & eSIM">📱 DPS &amp; eSIM</button>
     </div>
     <form class="gemini-form" id="geminiForm">
       <input type="text" id="geminiInput" class="search-input" placeholder="Ask about your trip..." style="flex:1;min-width:0;border-radius:10px;" required />
@@ -239,6 +241,26 @@
   function offlineAnswer(q) {
     const t = q.toLowerCase();
     const st = getLiveState();
+    if (t.includes("no mas") || t.includes("cp lounge") || t.includes("jazz") || t.includes("laughing buddha") || t.includes("dance") || t.includes("kecak") || t.includes("legong") || t.includes("music") || t.includes("night") || t.includes("ashtari") || t.includes("surfer") || t.includes("bazar") || t.includes("tonight")) {
+      const isKuta = t.includes("kuta") || t.includes("lombok") || t.includes("ashtari") || t.includes("surfer") || t.includes("bazar");
+      const dayIndices = isKuta ? [15, 16, 17] : [1, 2, 3, 4];
+      const summary = dayIndices.map(di => {
+        const d = D.days[di];
+        const ng = EX.nightlyGuide?.[di];
+        if (!d || !ng) return "";
+        const top = ng.music.slice(0, 2).map(m => `${m.venue} (${m.time})`).join(" · ");
+        return `• <strong>${d.dow} ${d.label}:</strong> ${top}`;
+      }).filter(Boolean).join("<br/>");
+      return `<strong>${isKuta ? "Kuta Lombok Evenings &amp; Live Music (9–11 Feb)" : "Ubud Evenings, Dance &amp; Live Music (26–29 Jan)"}:</strong><br/>${summary}${isKuta ? "<br/><em>Note: Ramadan (~8 Feb) may shift live sets later; The Bus Bar is permanently closed.</em>" : ""}${jumpBtn(isKuta ? "play:kuta" : "play:ubud", isKuta ? "Open Kuta Nightlife & Map" : "Open Ubud Nightlife & Map")}`;
+    }
+    if (t.includes("near") || t.includes("walk") || t.includes("hanoman") || t.includes("spa") || t.includes("massage") || t.includes("steps") || t.includes("around")) {
+      const isKuta = t.includes("kuta") || t.includes("oasis") || t.includes("lombok");
+      const hub = EX.nearbyHubs?.[isKuta ? "kuta" : "ubud"];
+      if (hub) {
+        const ringList = hub.rings.map(r => `• <strong>${r.ring}:</strong> ${r.spots.map(s => s.name).join(", ")}`).join("<br/>");
+        return `<strong>Steps From ${hub.anchor}:</strong><br/>${ringList}${jumpBtn(isKuta ? "play:kuta" : "play:ubud", "Open Proximity Rings")}`;
+      }
+    }
     if (t.includes("driver") || t.includes("card") || t.includes("address")) {
       if (window.INDO_OPEN_DRIVER_CARD) setTimeout(() => window.INDO_OPEN_DRIVER_CARD(), 150);
       return `Opening your fullscreen Indonesian <strong>Show-to-Driver Card</strong> (8 stops including Artini 2, Padang Bai Jl. Silayukti, Bangsal vs Teluk Nare &amp; Oasis Dune Villas).`;
@@ -294,7 +316,17 @@
     }
     try {
       const st = getLiveState();
-      const ctx = JSON.stringify({ meta: D.meta, stays: D.stays.map(s => ({ name: s.name, dates: s.dates, status: s.status, price: s.price })), flights: D.flights, holidays2027: EX.holidays2027, preferredBoat: st.preferredBoat, shortlistCount: (st.shortlist || []).length, kutaLoops: D.kutaLoops.driverBudget });
+      const ctx = JSON.stringify({
+        meta: D.meta,
+        stays: D.stays.map(s => ({ name: s.name, dates: s.dates, status: s.status, price: s.price })),
+        flights: D.flights,
+        holidays2027: EX.holidays2027,
+        preferredBoat: st.preferredBoat,
+        shortlistCount: (st.shortlist || []).length,
+        kutaLoops: D.kutaLoops.driverBudget,
+        nightlyGuide: Object.fromEntries(Object.entries(EX.nightlyGuide || {}).map(([k, v]) => [k, { base: v.base, headline: v.headline, music: v.music.map(m => `${m.venue} (${m.genre} · ${m.time})`) }])),
+        nearbyHubs: Object.fromEntries(Object.entries(EX.nearbyHubs || {}).map(([k, v]) => [k, { anchor: v.anchor, rings: v.rings.map(r => ({ ring: r.ring, spots: r.spots.map(s => s.name) })) }]))
+      });
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

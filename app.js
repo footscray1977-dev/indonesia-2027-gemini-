@@ -80,6 +80,19 @@
     return `tel:${String(phone || "").replace(/[^+\d]/g, "")}`;
   }
 
+  function escAttr(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function peekAttrs(badge, title, summary, m1Label = "", m1Val = "", m2Label = "", m2Val = "", cta = "Click to open →") {
+    return `data-peek-badge="${escAttr(badge)}" data-peek-title="${escAttr(title)}" data-peek-summary="${escAttr(summary)}" data-peek-m1l="${escAttr(m1Label)}" data-peek-m1v="${escAttr(m1Val)}" data-peek-m2l="${escAttr(m2Label)}" data-peek-m2v="${escAttr(m2Val)}" data-peek-cta="${escAttr(cta)}"`;
+  }
+
   document.getElementById("appRoot").innerHTML = `
   <header class="topbar">
     <div class="topbar-inner">
@@ -162,6 +175,7 @@
 
       <div id="simTripBar" style="margin-bottom:14px;"></div>
       <div id="nextUpBanner" style="margin-bottom:18px;"></div>
+      <div id="tonightSpotlight" style="margin-bottom:22px;"></div>
       <div id="holidaysStrip" style="margin-bottom:22px;"></div>
 
       <div class="journey-ribbon-wrap">
@@ -744,6 +758,7 @@
   </div>
 
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+  <div id="hoverPeekCard" role="tooltip" aria-hidden="true"></div>
 
   <div id="mobileMoreSheet" class="mobile-more-sheet" aria-label="More sections and tools">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -953,6 +968,7 @@
       state.simDay = e.target.value === "" ? null : Number(e.target.value);
       saveState();
       renderSimTripBar();
+      renderTonightSpotlight();
     });
     document.getElementById("simOpenDayBtn")?.addEventListener("click", () => { window.INDO_APP_NAV?.openDay(d.idx); });
     document.getElementById("simDriverBtn")?.addEventListener("click", () => openDriverCard(baseToCard[d.base]));
@@ -981,6 +997,99 @@
     `;
   }
   renderHolidaysStrip();
+
+  // --- Tonight & Live Music Concierge Spotlight ---
+  let spotlightBase = "ubud";
+  let spotlightDayIdx = null;
+  function renderTonightSpotlight() {
+    const el = document.getElementById("tonightSpotlight");
+    if (!el || !EX.nightlyGuide) return;
+    const simIdx = getActiveTripDayIdx();
+    const baseGroups = {
+      ubud: D.days.filter(d => d.base === "ubud").map(d => d.idx),
+      kuta: D.days.filter(d => d.base === "kuta").map(d => d.idx),
+      gili: D.days.filter(d => d.base === "gilit" || d.base === "giliair").map(d => d.idx)
+    };
+    if (spotlightDayIdx === null) {
+      if (simIdx !== null) {
+        const sd = D.days[simIdx];
+        spotlightBase = (sd.base === "gilit" || sd.base === "giliair") ? "gili" : sd.base;
+        spotlightDayIdx = simIdx;
+      } else {
+        spotlightBase = "ubud";
+        spotlightDayIdx = 1;
+      }
+    }
+    const groupDays = baseGroups[spotlightBase] || baseGroups.ubud;
+    if (!groupDays.includes(spotlightDayIdx)) spotlightDayIdx = groupDays[0];
+    const d = D.days[spotlightDayIdx] || D.days[1];
+    const ng = EX.nightlyGuide[d.idx];
+    if (!ng) return;
+
+    el.innerHTML = `
+      <div class="concierge-spotlight">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <span class="badge" style="background:rgba(45,212,191,0.18);color:#5eead4;border:1px solid rgba(45,212,191,0.35);">✦ EVENING CONCIERGE &amp; LIVE MUSIC</span>
+            <h2 style="font-family:var(--font-display);font-size:clamp(1.3rem,2.4vw,1.75rem);margin:8px 0 4px;color:#fff;">${ng.headline}</h2>
+            <p style="margin:0;font-size:0.88rem;color:#c2d8de;">${ng.vibe}</p>
+          </div>
+          <div class="pill-group" id="spotlightBasePills">
+            <button type="button" class="scene-pill ${spotlightBase === "ubud" ? "active" : ""}" data-sp-base="ubud">🌿 Ubud Nights (25–29 Jan)</button>
+            <button type="button" class="scene-pill ${spotlightBase === "kuta" ? "active" : ""}" data-sp-base="kuta">🏄 Kuta Lombok Nights (9–11 Feb)</button>
+            <button type="button" class="scene-pill ${spotlightBase === "gili" ? "active" : ""}" data-sp-base="gili">🏝️ Gili Islands (Secluded)</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+          ${groupDays.map(di => {
+            const x = D.days[di];
+            return `<button type="button" class="scene-pill ${di === d.idx ? "active" : ""}" data-sp-day="${di}">${x.dow} ${x.label}</button>`;
+          }).join("")}
+        </div>
+
+        <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:12px 14px;font-size:0.86rem;color:#e6f2f5;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span><strong style="color:#5eead4;">Concierge Plan:</strong> ${ng.eveningPlan}</span>
+          <button type="button" class="btn-primary" id="spOpenDayBtn" style="background:#2dd4bf;color:#041317;padding:6px 13px;font-size:0.78rem;">Open Day ${d.idx + 1} Studio →</button>
+        </div>
+
+        <div class="nightlife-grid">
+          ${ng.music.map(m => `
+            <article class="nightlife-card" ${peekAttrs(m.genre, m.venue, m.note, "Timing", m.time, "Entry / Cover", m.cover, m.url ? "Tap link inside card ↗" : "Included in evening plan")}>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+                  <span class="badge" style="background:rgba(45,212,191,0.18);color:#5eead4;">${m.genre}</span>
+                  <span class="mono" style="font-size:0.74rem;color:#c2d8de;">${m.time}</span>
+                </div>
+                <strong style="font-family:var(--font-display);font-size:1.05rem;display:block;margin-bottom:4px;">${m.venue}</strong>
+                <div style="font-size:0.81rem;color:#d6e6ea;line-height:1.45;">${m.note}</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(255,255,255,0.14);font-size:0.75rem;">
+                <span class="mono" style="color:#fde68a;">${m.cover}</span>
+                ${m.url ? `<a href="${m.url}" target="_blank" rel="noopener" style="font-weight:700;">Venue / Schedule ↗</a>` : `<span style="color:#9eb7bf;">Local pick</span>`}
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      </div>
+    `;
+
+    el.querySelectorAll("[data-sp-base]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        spotlightBase = btn.dataset.spBase;
+        spotlightDayIdx = (baseGroups[spotlightBase] || [1])[0];
+        renderTonightSpotlight();
+      });
+    });
+    el.querySelectorAll("[data-sp-day]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        spotlightDayIdx = Number(btn.dataset.spDay);
+        renderTonightSpotlight();
+      });
+    });
+    document.getElementById("spOpenDayBtn")?.addEventListener("click", () => window.INDO_APP_NAV?.openDay(d.idx));
+  }
+  renderTonightSpotlight();
 
   // --- At-a-Glance Next-Up Banner ---
   function renderNextUpBanner() {
@@ -1071,8 +1180,10 @@
       const checks = EX.dayChecklists?.[d.idx] || [];
       const doneCk = checks.filter((_, ci) => state.dayChecks?.[`${d.idx}-${ci}`]).length;
       const hasNote = Boolean((state.dayNotes[d.idx] || "").trim());
+      const ng = EX.nightlyGuide?.[d.idx];
+      const rb = EX.rainBackups?.[d.idx] || d.tip;
       return `
-      <button type="button" class="journey-day-card base-${d.base}" data-ribbon-day="${d.idx}">
+      <button type="button" class="journey-day-card base-${d.base}" data-ribbon-day="${d.idx}" ${peekAttrs(`Day ${d.idx + 1} · ${d.base.toUpperCase()}`, `${d.label} — ${d.title}`, `${d.morning} · ${d.afternoon}`, "Evening", ng ? ng.headline : d.evening, "Rain Swap", rb, "Click to open full Day Studio →")}>
         <img src="${img}" alt="${d.title}" class="journey-day-img" loading="lazy" />
         <div class="journey-day-body">
           <div>
@@ -1361,7 +1472,7 @@
   function renderOverviewChapters() {
     const grid = document.getElementById("overviewChapters");
     grid.innerHTML = D.stays.map(s => `
-      <article class="chapter-card">
+      <article class="chapter-card" ${peekAttrs(`${s.dates} · ${s.nights}n`, s.name, s.highlights, "Status", s.status, "Rate", s.price, "Click to open Play Page →")}>
         <img src="${s.image}" alt="${s.name}" class="chapter-img" loading="lazy" />
         <div class="chapter-body">
           <div>
@@ -1532,10 +1643,83 @@
         </div>
       ` : ""}
 
+      ${EX.nearbyHubs?.[activePlayDest] ? (() => {
+        const hub = EX.nearbyHubs[activePlayDest];
+        return `
+          <div class="proximity-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div>
+                <span class="badge ${m.badge}">STEPS FROM YOUR DOOR</span>
+                <h3 style="font-family:var(--font-display);margin:6px 0 4px;">Top Spots Near ${hub.anchor}</h3>
+                <p style="margin:0;font-size:0.86rem;color:var(--ink-muted);max-width:70ch;">${hub.note}</p>
+              </div>
+            </div>
+            ${hub.rings.map(r => `
+              <div class="proximity-ring-block">
+                <div class="proximity-ring-title">${r.ring}</div>
+                <div class="proximity-grid">
+                  ${r.spots.map(sp => `
+                    <article class="proximity-card" ${peekAttrs(sp.cat, sp.name, sp.why, "Distance", sp.dist, "Hours / Cost", `${sp.hours} · ${sp.cost}`, "Tap link below ↗")}>
+                      <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                          <span class="badge ${m.badge}" style="font-size:0.68rem;">${sp.cat}</span>
+                          <span class="mono" style="font-size:0.71rem;color:var(--ink-muted);">${sp.dist}</span>
+                        </div>
+                        <strong style="font-family:var(--font-display);font-size:1rem;display:block;margin-bottom:3px;">${sp.name}</strong>
+                        <div style="font-size:0.8rem;color:var(--ink-muted);line-height:1.4;">${sp.why}</div>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border);font-size:0.74rem;">
+                        <span class="mono" style="color:var(--ink-muted);">${sp.hours} · ${sp.cost}</span>
+                        <a href="${sp.url}" target="_blank" rel="noopener" style="font-weight:700;">Open ↗</a>
+                      </div>
+                    </article>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      })() : ""}
+
+      ${(EX.destDays?.[activePlayDest] || []).some(di => EX.nightlyGuide?.[di]) ? `
+        <div class="card" style="margin-bottom:24px;">
+          <div class="sec-head" style="margin-bottom:10px;">
+            <div>
+              <span class="badge ${m.badge}" style="margin-bottom:4px;">NIGHT-BY-NIGHT CONCIERGE</span>
+              <h3 style="margin:0;font-family:var(--font-display);">Evenings, Live Music &amp; Cultural Shows</h3>
+            </div>
+          </div>
+          <div class="nightlife-grid">
+            ${(EX.destDays[activePlayDest] || []).map(di => {
+              const d = D.days[di];
+              const ng = EX.nightlyGuide?.[di];
+              if (!d || !ng) return "";
+              const topMusic = ng.music[0];
+              return `
+                <article class="nightlife-card" ${peekAttrs(`${d.dow} ${d.label}`, ng.headline, ng.eveningPlan, "Featured", topMusic ? `${topMusic.venue} (${topMusic.time})` : "Evening chill", "Cover", topMusic?.cover || "Varies", "Open Day Studio →")}>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                      <span class="badge ${m.badge}">${d.dow} ${d.label}</span>
+                      <span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">${ng.music.length} option${ng.music.length > 1 ? "s" : ""}</span>
+                    </div>
+                    <strong style="font-family:var(--font-display);font-size:1.02rem;display:block;margin-bottom:4px;">${ng.headline}</strong>
+                    <div style="font-size:0.8rem;color:var(--ink-muted);line-height:1.45;">${ng.eveningPlan}</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);font-size:0.75rem;">
+                    <span>${topMusic ? `${topMusic.venue} · ${topMusic.time}` : ""}</span>
+                    <button type="button" class="btn-outline" data-play-jumpday="${d.idx}" style="padding:4px 9px;font-size:0.72rem;">Day ${d.idx + 1} →</button>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : ""}
+
       <div class="sec-head">
         <div>
           <h3>Curated Recommendations · Play &amp; Experiences</h3>
-          <p>Tap any photo to zoom, or save top picks to your personal trip plan.</p>
+          <p>Hover any card to preview or tap photo to zoom &amp; save to your personal trip plan.</p>
         </div>
       </div>
       <div class="grid-3" style="margin-bottom:26px;">
@@ -1552,7 +1736,7 @@
           const cardImg = pool[idx % pool.length];
           const gImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(a.name + " " + activePlayDest + " Indonesia")}`;
           return `
-            <article class="play-act-card">
+            <article class="play-act-card" ${peekAttrs(a.cat, a.name, a.note, "Base", activePlayDest.toUpperCase(), "Booking", a.whatsapp ? "WhatsApp Available" : "Google / Apple Maps", "Tap photo to zoom or Save →")}>
               <img src="${cardImg}" alt="${a.name}" class="play-act-img" data-play-photo="${cardImg}" data-play-ptitle="${a.name}" loading="lazy" />
               <div style="padding:15px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
                 <div>
@@ -1585,7 +1769,7 @@
         ${foods.slice(0, 6).map(f => {
           const saved = state.shortlist.includes(f.id);
           return `
-            <article class="food-card">
+            <article class="food-card" ${peekAttrs(`${f.dest.toUpperCase()} · ${f.cat}`, f.name, `${f.why} Try: ${f.tryDish}`, "Budget", f.budget, "Location", f.area, "Tap photo to zoom or Shortlist →")}>
               <div class="food-thumb-wrap" data-play-photo="${f.photo}" data-play-ptitle="${f.name}">
                 <img src="${f.photo}" alt="${f.name}" class="food-thumb" loading="lazy" />
               </div>
@@ -1824,6 +2008,39 @@
             </div>
           </div>
 
+          ${EX.nightlyGuide?.[d.idx] ? (() => {
+            const ng = EX.nightlyGuide[d.idx];
+            return `
+              <div class="card" style="margin-bottom:18px;background:var(--surface);">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                  <div>
+                    <span class="badge badge-${d.base}" style="margin-bottom:4px;">CONCIERGE EVENING &amp; LIVE MUSIC</span>
+                    <h3 style="margin:0;font-family:var(--font-display);font-size:1.15rem;">${ng.headline}</h3>
+                    <p style="margin:4px 0 0;font-size:0.84rem;color:var(--ink-muted);">${ng.eveningPlan}</p>
+                  </div>
+                </div>
+                <div class="nightlife-grid">
+                  ${ng.music.map(m => `
+                    <article class="nightlife-card" ${peekAttrs(m.genre, m.venue, m.note, "Time", m.time, "Cover", m.cover, m.url ? "Tap link ↗" : "Evening pick")}>
+                      <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                          <span class="badge badge-${d.base}">${m.genre}</span>
+                          <span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">${m.time}</span>
+                        </div>
+                        <strong style="font-family:var(--font-display);font-size:1rem;display:block;margin-bottom:3px;">${m.venue}</strong>
+                        <div style="font-size:0.8rem;color:var(--ink-muted);line-height:1.4;">${m.note}</div>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border);font-size:0.74rem;">
+                        <span class="mono">${m.cover}</span>
+                        ${m.url ? `<a href="${m.url}" target="_blank" rel="noopener" style="font-weight:700;">Venue / Schedule ↗</a>` : ""}
+                      </div>
+                    </article>
+                  `).join("")}
+                </div>
+              </div>
+            `;
+          })() : ""}
+
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
               <strong style="font-family:var(--font-display);font-size:1.08rem;">Eats &amp; Coffee for ${d.base.toUpperCase()}</strong>
@@ -1916,8 +2133,9 @@
         const rb = EX.rainBackups[d.idx];
         const pool = dayPhotoMap[d.base] || ["assets/scene-0.jpg"];
         const thumb = pool[d.idx % pool.length];
+        const ng = EX.nightlyGuide?.[d.idx];
         return `
-          <article class="day-card-rich base-${d.base}" data-day-idx="${d.idx}">
+          <article class="day-card-rich base-${d.base}" data-day-idx="${d.idx}" ${peekAttrs(`Day ${d.idx + 1} · ${d.base.toUpperCase()}`, `${d.label} — ${d.title}`, `${d.morning} · ${d.afternoon}`, "Evening", ng ? ng.headline : d.evening, "Tip", d.tip, "Click to open notes or Day Tab →")}>
             <div>
               <img src="${thumb}" alt="${d.title}" class="day-thumb" loading="lazy" />
               <div style="margin-top:10px;">
@@ -1959,8 +2177,9 @@
           ${headers.map(h => `<div class="cal-head">${h}</div>`).join("")}
           ${D.days.map(d => {
             const dim = itinBase !== "all" && d.base !== itinBase ? "opacity:0.35;" : "";
+            const ng = EX.nightlyGuide?.[d.idx];
             return `
-              <div class="cal-cell base-${d.base}" data-day-idx="${d.idx}" style="${dim}">
+              <div class="cal-cell base-${d.base}" data-day-idx="${d.idx}" style="${dim}" ${peekAttrs(`${d.label} · ${d.base.toUpperCase()}`, d.title, `${d.morning} · ${d.afternoon}`, "Evening", ng ? ng.headline : d.evening, "Tip", d.tip, "Click for dossier & audio →")}>
                 <div>
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                     <strong class="mono" style="font-size:0.84rem;">${d.label}</strong>
@@ -2729,7 +2948,7 @@
       const tags = getFoodTags(f);
       const amapsUrl = `https://maps.apple.com/?q=${encodeURIComponent(f.name + " " + f.dest + " Indonesia")}`;
       return `
-        <article class="food-card">
+        <article class="food-card" ${peekAttrs(`${f.dest.toUpperCase()} · ${f.cat}`, f.name, `${f.why} Try: ${f.tryDish}`, "Budget", f.budget, "Area", f.area, "Tap photo to zoom or Shortlist →")}>
           <div class="food-thumb-wrap" data-photo="${f.photo}" data-title="${f.name}">
             <img src="${f.photo}" alt="${f.name}" class="food-thumb" loading="lazy" />
           </div>
@@ -3498,6 +3717,71 @@
     e.target.value = "";
   });
 
+  function initHoverPeek() {
+    const card = document.getElementById("hoverPeekCard");
+    if (!card || window.matchMedia("(hover: none)").matches) return;
+    let activeTarget = null;
+    let hideTimer = null;
+
+    function positionCard(target) {
+      const rect = target.getBoundingClientRect();
+      const cw = Math.min(350, window.innerWidth - 24);
+      const ch = card.offsetHeight || 190;
+      let left = rect.right + 12;
+      if (left + cw > window.innerWidth - 12) left = rect.left - cw - 12;
+      if (left < 12) left = Math.max(12, Math.min(rect.left, window.innerWidth - cw - 12));
+      let top = rect.top;
+      if (top + ch > window.innerHeight - 12) top = Math.max(12, window.innerHeight - ch - 12);
+      if (top < 12) top = 12;
+      card.style.left = `${Math.round(left)}px`;
+      card.style.top = `${Math.round(top)}px`;
+    }
+
+    function showPeek(target) {
+      clearTimeout(hideTimer);
+      activeTarget = target;
+      const d = target.dataset;
+      const m1 = d.peekM1l ? `<div class="peek-meta-pill"><strong>${escAttr(d.peekM1l)}</strong><span>${escAttr(d.peekM1v)}</span></div>` : "";
+      const m2 = d.peekM2l ? `<div class="peek-meta-pill"><strong>${escAttr(d.peekM2l)}</strong><span>${escAttr(d.peekM2v)}</span></div>` : "";
+      card.innerHTML = `
+        <span class="badge" style="background:rgba(45,212,191,0.18);color:#5eead4;border:1px solid rgba(45,212,191,0.3);margin-bottom:6px;">${escAttr(d.peekBadge || "Preview")}</span>
+        <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:600;line-height:1.25;margin-bottom:4px;color:#fff;">${escAttr(d.peekTitle)}</div>
+        <div style="font-size:0.8rem;color:#cfe2e6;line-height:1.45;">${escAttr(d.peekSummary)}</div>
+        ${(m1 || m2) ? `<div class="peek-meta-grid">${m1}${m2}</div>` : ""}
+        <div class="peek-cta-foot"><span>${escAttr(d.peekCta || "Click to open →")}</span><span>✦ Quick Peek</span></div>
+      `;
+      card.setAttribute("aria-hidden", "false");
+      card.classList.add("visible");
+      positionCard(target);
+    }
+
+    function hidePeek() {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        activeTarget = null;
+        card.classList.remove("visible");
+        card.setAttribute("aria-hidden", "true");
+      }, 60);
+    }
+
+    document.addEventListener("mouseover", e => {
+      const target = e.target.closest?.("[data-peek-title]");
+      if (target && target !== activeTarget) showPeek(target);
+    });
+    document.addEventListener("mouseout", e => {
+      if (!activeTarget) return;
+      const related = e.relatedTarget?.closest?.("[data-peek-title]");
+      if (!related) hidePeek();
+    });
+    document.addEventListener("focusin", e => {
+      const target = e.target.closest?.("[data-peek-title]");
+      if (target) showPeek(target);
+    });
+    document.addEventListener("focusout", () => hidePeek());
+    window.addEventListener("scroll", () => { if (activeTarget) hidePeek(); }, { passive: true });
+  }
+  initHoverPeek();
+
   window.INDO_APP_NAV = {
     openDay: (idx) => {
       activeStudioDay = idx;
@@ -3510,6 +3794,13 @@
       activePlayDest = dest;
       switchView("play");
       renderPlayPage();
+    },
+    openNightlife: (focus = "ubud") => {
+      spotlightBase = focus === "gilit" || focus === "giliair" ? "gili" : focus;
+      spotlightDayIdx = null;
+      switchView("overview");
+      renderTonightSpotlight();
+      setTimeout(() => document.getElementById("tonightSpotlight")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     },
     openView: (v) => switchView(v)
   };

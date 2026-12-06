@@ -1086,8 +1086,139 @@ html.theme-dark .pill-btn.active, html.theme-dark .play-dest-btn.active { backgr
 @media (max-width: 640px) { .holiday-grid { grid-template-columns: 1fr; } }
 
 @media print {
-  .gemini-fab, .gemini-panel, .mobile-dock, .mobile-more-sheet, .back-to-top-btn, .toast-banner { display: none !important; }
+  .gemini-fab, .gemini-panel, .mobile-dock, .mobile-more-sheet, .back-to-top-btn, .toast-banner, #hoverPeekCard { display: none !important; }
 }
+
+/* --- Elite Tour-Operator & Hover Quick-Peek Layer --- */
+#hoverPeekCard {
+  position: fixed;
+  z-index: 150;
+  width: min(350px, calc(100vw - 24px));
+  background: rgba(7, 20, 25, 0.96);
+  color: #f4f8f7;
+  border: 1.5px solid rgba(45, 212, 191, 0.55);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 22px 54px rgba(3, 11, 14, 0.48);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+}
+#hoverPeekCard.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.peek-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.peek-meta-pill {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+.peek-meta-pill strong { color: #5eead4; display: block; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.peek-cta-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #5eead4;
+}
+
+@media (hover: none) {
+  #hoverPeekCard { display: none !important; }
+}
+
+/* Tonight & Live Music Concierge Cards */
+.concierge-spotlight {
+  background: linear-gradient(125deg, #071419, #0f2c36 58%, #133c33);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  box-shadow: var(--shadow-md);
+}
+.nightlife-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.nightlife-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 5px solid var(--gilit);
+  border-radius: 14px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.nightlife-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.concierge-spotlight .nightlife-card {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.concierge-spotlight .nightlife-card a { color: #5eead4; }
+
+/* Steps From Your Door Proximity Rings */
+.proximity-wrap {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.proximity-ring-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+}
+.proximity-ring-title {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gilit);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+.proximity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.proximity-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  transition: transform 150ms var(--ease), border-color 150ms var(--ease);
+}
+.proximity-card:hover { transform: translateY(-2px); border-color: var(--gilit); }
 
 
 
