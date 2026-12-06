@@ -214,34 +214,49 @@
     div.className = `gemini-msg ${role}`;
     div.innerHTML = html;
     log.appendChild(div);
+    div.querySelectorAll("[data-gc-jump]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nav = window.INDO_APP_NAV;
+        if (!nav) return;
+        const t = btn.dataset.gcJump;
+        if (t.startsWith("day:")) nav.openDay(Number(t.split(":")[1]));
+        else if (t.startsWith("play:")) nav.openPlay(t.split(":")[1]);
+        else nav.openView(t);
+        panel.classList.remove("open");
+      });
+    });
     log.scrollTop = log.scrollHeight;
+  }
+
+  function jumpBtn(target, label) {
+    return `<div style="margin-top:8px;"><button type="button" class="gemini-chip" data-gc-jump="${target}" style="background:var(--ink-dark);color:#fff;">${label} →</button></div>`;
   }
 
   function offlineAnswer(q) {
     const t = q.toLowerCase();
     if (t.includes("rain") || t.includes("10 feb") || t.includes("11 feb")) {
-      return `<strong>Wet-Season Backups:</strong><br/>• <strong>10 Feb (East Loop):</strong> ${EX.rainBackups[16]}<br/>• <strong>11 Feb (West Loop):</strong> ${EX.rainBackups[17]}`;
+      return `<strong>Wet-Season Backups:</strong><br/>• <strong>10 Feb (East Loop):</strong> ${EX.rainBackups[16]}<br/>• <strong>11 Feb (West Loop):</strong> ${EX.rainBackups[17]}${jumpBtn("day:16", "Open 10 Feb Day Tab")}`;
     }
     if (t.includes("atm") || t.includes("cash") || t.includes("mowie")) {
       const m = D.stays.find(s => s.id === "giliair");
-      return `<strong>ATMs near Mowie's (Gili Air):</strong><br/>${m.atms.map(a => `• ${a.name} (${a.note})`).join("<br/>")}<br/><br/>Tip: Withdraw <strong>IDR 3,000,000</strong> in Ubud on Fri 29 Jan before crossing.`;
+      return `<strong>ATMs near Mowie's (Gili Air):</strong><br/>${m.atms.map(a => `• ${a.name} (${a.note})`).join("<br/>")}<br/><br/>Tip: Withdraw <strong>IDR 3,000,000</strong> in Ubud on Fri 29 Jan before crossing.${jumpBtn("stays", "Open Stays & ATM Map")}`;
     }
     if (t.includes("boat") || t.includes("padang") || t.includes("ekajaya") || t.includes("bluewater")) {
-      return `<strong>Padang Bai → Gili T (30 Jan):</strong><br/>• <strong>BlueWater Express 10:15:</strong> AUD 84.50 / IDR 859k (relaxed ~07:15 Ubud pickup)<br/>• <strong>Ekajaya MATRA 09:00:</strong> AUD 53.06 / IDR 650k (early 10:30 arrival)<br/>• <strong>SEMYAone 08:30:</strong> IDR 400k (450k w/ transport)<br/>• Lowest AUD quote: Wijaya Tramena AUD 36.74.`;
+      return `<strong>Padang Bai → Gili T (30 Jan):</strong><br/>• <strong>BlueWater Express 10:15:</strong> AUD 84.50 / IDR 859k (relaxed ~07:15 Ubud pickup)<br/>• <strong>Ekajaya MATRA 09:00:</strong> AUD 53.06 / IDR 650k (early 10:30 arrival)<br/>• <strong>SEMYAone 08:30:</strong> IDR 400k (450k w/ transport)<br/>• Lowest AUD quote: Wijaya Tramena AUD 36.74.${jumpBtn("stays", "Open Boat Desk & Tracker")}`;
     }
     if (t.includes("12 feb") || t.includes("flight") || t.includes("buffer") || t.includes("lop") || t.includes("jq91")) {
-      return `<strong>12 Feb LOP → DPS → Cairns:</strong><br/>• 14:00 target pickup at Oasis Dune Villas<br/>• 16:50 TransNusa <strong>8B5257</strong> → 17:35 DPS (AUD 77 booked)<br/>• <strong>5h 35m buffer</strong> before 23:10 Jetstar <strong>JQ91</strong> (target 20:10 check-in). Separate tickets — collect bags & re-check in.`;
+      return `<strong>12 Feb LOP → DPS → Cairns:</strong><br/>• 14:00 target pickup at Oasis Dune Villas<br/>• 16:50 TransNusa <strong>8B5257</strong> → 17:35 DPS (AUD 77 booked)<br/>• <strong>5h 35m buffer</strong> before 23:10 Jetstar <strong>JQ91</strong> (target 20:10 check-in). Separate tickets — collect bags & re-check in.${jumpBtn("day:18", "Open 12 Feb Day Tab")}`;
     }
-    if (t.includes("warung") || t.includes("food") || t.includes("kuta") || t.includes("oasis")) {
-      return `<strong>Kuta Lombok Eats near Oasis:</strong><br/>• Breakfast 07:00: <strong>NOHI</strong> (4 min walk)<br/>• 17:00–19:00: <strong>Ramadan Street Food</strong><br/>• Backups: <strong>Warung Flora</strong> (550 m), <strong>Warung Ombak</strong> (600 m), <strong>Warung Rezeki</strong> (30k–40k), <strong>Warung Bu De</strong> (25k–50k).`;
+    if (t.includes("warung") || t.includes("food") || t.includes("kuta") || t.includes("oasis") || t.includes("market")) {
+      return `<strong>Kuta Lombok Eats near Oasis:</strong><br/>• Breakfast 07:00: <strong>NOHI</strong> (4 min walk)<br/>• 17:00–19:00: <strong>Ramadan Street Food</strong><br/>• Backups: <strong>Warung Flora</strong> (550 m), <strong>Warung Ombak</strong> (600 m), <strong>Warung Rezeki</strong> (30k–40k), <strong>Warung Bu De</strong> (25k–50k).${jumpBtn("food", "Open Food & Markets")}`;
     }
     const dayMatch = D.days.find(d => `${d.label} ${d.title} ${d.summary}`.toLowerCase().includes(t));
     if (dayMatch) {
-      return `<strong>${dayMatch.dow} ${dayMatch.label} — ${dayMatch.title}</strong><br/>${dayMatch.summary}<br/><em>Tip:</em> ${dayMatch.tip}`;
+      return `<strong>${dayMatch.dow} ${dayMatch.label} — ${dayMatch.title}</strong><br/>${dayMatch.summary}<br/><em>Tip:</em> ${dayMatch.tip}${jumpBtn(`day:${dayMatch.idx}`, `Open Day ${dayMatch.idx + 1} Studio`)}`;
     }
     const foodMatch = D.food.find(f => `${f.name} ${f.tryDish}`.toLowerCase().includes(t));
     if (foodMatch) {
-      return `<strong>${foodMatch.name}</strong> (${foodMatch.dest.toUpperCase()} · ${foodMatch.budget})<br/>${foodMatch.why} Try: ${foodMatch.tryDish}`;
+      return `<strong>${foodMatch.name}</strong> (${foodMatch.dest.toUpperCase()} · ${foodMatch.budget})<br/>${foodMatch.why} Try: ${foodMatch.tryDish}${jumpBtn("food", "Open Food & Markets")}`;
     }
     return `I checked your 2027 trip data! Try asking about <strong>"10 Feb rain backup"</strong>, <strong>"ATM near Mowie's"</strong>, <strong>"Padang Bai boats"</strong>, <strong>"12 Feb flight buffer"</strong>, or any base/restaurant name.`;
   }
