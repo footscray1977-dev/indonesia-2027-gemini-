@@ -81,9 +81,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .topbar-inner {
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 10px 22px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -153,13 +154,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Nav Strip — all 9 tabs visible without horizontal scroll */
 .nav-strip { background: var(--ink-panel); border-top: 1px solid rgba(255, 255, 255, 0.07); }
-.nav-tabs { max-width: 1380px; margin: 0 auto; padding: 2px 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
+.nav-tabs { width: 100%; max-width: none; margin: 0; padding: 4px 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
 .nav-tab { padding: 9px 11px; font-size: 0.79rem; font-weight: 600; color: #9cb5bc; white-space: nowrap; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; transition: color 160ms var(--ease), border-color 160ms var(--ease), background 160ms var(--ease); }
 .nav-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
 .nav-tab.active { color: #fff; border-bottom-color: var(--teal-bright); background: rgba(45, 212, 191, 0.08); }
 
 /* Main Layout */
-.main-wrap { max-width: 1380px; margin: 0 auto; padding: 26px 22px 86px; }
+.main-wrap { width: 100%; max-width: none; margin: 0; padding: 16px 18px 86px; }
 .view-panel { display: none; animation: fadeUp 210ms var(--ease); }
 .view-panel.active { display: block; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
@@ -232,7 +233,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Section Headers */
 .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .sec-head h2 { font-family: var(--font-display); font-size: clamp(1.45rem, 2.5vw, 2rem); font-weight: 600; letter-spacing: -0.025em; margin: 0; }
-.sec-head p { margin: 4px 0 0; color: var(--ink-muted); font-size: 0.91rem; max-width: 65ch; }
+.sec-head p { margin: 4px 0 0; color: var(--ink-muted); font-size: 0.91rem; max-width: 85ch; }
 
 /* Dual Google Maps + Leaflet Atlas */
 .atlas-map-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-md); margin-bottom: 28px; }
@@ -623,7 +624,7 @@ textarea.notes-box { width: 100%; min-height: 115px; border: 1.5px solid var(--b
 .tab-visual-banner .banner-text {
   position: relative;
   z-index: 2;
-  max-width: 72ch;
+  max-width: 90ch;
 }
 
 .ribbon-day.base-ubud { background: var(--ubud-card); border-color: rgba(15, 87, 60, 0.35); }
