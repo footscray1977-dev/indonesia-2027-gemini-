@@ -53,7 +53,7 @@
   if (ribbonWrap && !document.getElementById("tripFlowSection")) {
     const flowNodes = [
       { title: "CNS → DPS", sub: "25 Jan · JQ90 19:15", status: "Booked ✓", cls: "ok", view: "stays" },
-      { title: "Ubud (5n)", sub: "Artini 2 Cottage", status: "Pay 22 Jan", cls: "warn", play: "ubud" },
+      { title: "Ubud (5n)", sub: "Pundi Kaya Ubud", status: "Pay 9 Jan", cls: "warn", play: "ubud" },
       { title: "Padang Bai → Gili T", sub: "30 Jan · Fast Boat", status: "To Book", cls: "todo", view: "stays" },
       { title: "Gili Trawangan (5n)", sub: "Manta Dive Resort", status: "Confirmed ✓", cls: "ok", play: "gilit" },
       { title: "Gili Meno Hop", sub: "31 Jan–3 Feb window", status: "Day Trip", cls: "ok", play: "gilimeno" },
@@ -274,7 +274,7 @@
     }
     if (t.includes("driver") || t.includes("card") || t.includes("address")) {
       if (window.INDO_OPEN_DRIVER_CARD) setTimeout(() => window.INDO_OPEN_DRIVER_CARD(), 150);
-      return `Opening your fullscreen Indonesian <strong>Show-to-Driver Card</strong> (8 stops including Artini 2, Padang Bai Jl. Silayukti, Bangsal vs Teluk Nare &amp; Oasis Dune Villas).`;
+      return `Opening your fullscreen Indonesian <strong>Show-to-Driver Card</strong> (8 stops including Pundi Kaya Ubud, Padang Bai Jl. Silayukti, Bangsal vs Teluk Nare &amp; Oasis Dune Villas).`;
     }
     if (t.includes("holiday") || t.includes("ramadan") || t.includes("cny") || t.includes("nyepi") || t.includes("galungan")) {
       const hols = (EX.holidays2027 || []).map(h => `• <strong>${h.date}:</strong> ${h.name} — ${h.impact}`).join("<br/>");

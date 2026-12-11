@@ -26,7 +26,7 @@ window.TRIP_EXTRAS = {
     "Drive back to Oasis": [-8.885528, 116.273083]
   },
   dayQueries: {
-    0: { q: "Artini 2 Cottage Ubud, Bali", z: 14, spots: ["Ngurah Rai International Airport", "Artini 2 Cottage Ubud"] },
+    0: { q: "Pundi Kaya Ubud, Bali", z: 14, spots: ["Ngurah Rai International Airport", "Pundi Kaya Ubud"] },
     1: { q: "ARMA Museum & Resort Ubud", z: 15, spots: ["SUKA Ubud", "ARMA Museum Ubud", "CP Lounge Ubud"] },
     2: { q: "Sweet Orange Walk Trail Ubud", z: 15, spots: ["Sweet Orange Walk Trail Ubud", "Seniman Coffee Studio Ubud", "Hujan Locale Ubud"] },
     3: { q: "Gunung Kawi Tampaksiring, Bali", z: 14, spots: ["Ayung River Rafting Ubud", "Gunung Kawi Tampaksiring"] },
@@ -47,8 +47,8 @@ window.TRIP_EXTRAS = {
     18: { q: "Lombok International Airport (LOP)", z: 13, spots: ["Oasis Dune Villas Kuta Lombok", "Lombok International Airport"] }
   },
   dayChecklists: {
-    0: ["Pack toiletries & spare shirt in carry-on", "Verify offline All Indonesia QR & e-VOA PDF", "Confirm after-midnight check-in with Artini 2"],
-    1: ["Ask Artini reception about car access & pickup point", "Enjoy SUKA brunch & ARMA Museum gardens"],
+    0: ["Pack toiletries & spare shirt in carry-on", "Verify offline All Indonesia QR & e-VOA PDF", "Arrange 23:30–00:00 late arrival with Pundi Kaya Ubud"],
+    1: ["Confirm car access & pickup point on Jl. Jero Gadung, Petulu", "Enjoy SUKA brunch & ARMA Museum gardens"],
     2: ["Start Subak Juwuk Manis walk before 08:00 heat", "Keep rain umbrella in daypack for afternoon"],
     3: ["Pick ONE active outing (Rafting OR Gunung Kawi)", "Wear grippy shoes for wet steps/trails"],
     4: ["Withdraw IDR 3,000,000 starting island cash", "Confirm 07:15 Padang Bai boat pickup", "Pack electronics & passport in dry bag"],
@@ -117,7 +117,7 @@ window.TRIP_EXTRAS = {
     { dish: "Sate Pusut / Ikan", meaning: "Minced spiced fish satay wrapped around lemongrass or bamboo skewers.", tip: "Look for this freshly grilled at Kuta Ramadan street stalls." }
   ],
   rainBackups: {
-    0: "Direct covered airport pickup straight to Artini 2 Cottage.",
+    0: "Direct covered airport pickup straight to Pundi Kaya Ubud.",
     1: "ARMA Museum & Galleries is an ideal covered wet-season anchor; stay on Jl. Hanoman for coffee.",
     2: "Swap afternoon rice-field walk for Seniman Coffee Studio cupping or a longer Hujan Locale dinner.",
     3: "Choose Gunung Kawi only in light/dry breaks; if heavy rain, swap to a covered Ubud spa or Blanco/Neka Museum.",
@@ -154,7 +154,7 @@ window.TRIP_EXTRAS = {
   ],
 
   driverCards: [
-    { id: "dc-artini", base: "ubud", title: "Artini 2 Cottage Ubud", en: "Please take me to Artini 2 Cottage on Jalan Hanoman, Ubud (Gianyar).", idText: "Tolong antar saya ke Artini 2 Cottage, Jalan Hanoman, Ubud, Kabupaten Gianyar.", address: "Jl. Hanoman, Ubud, Kab. Gianyar, Bali 80571", phone: "+62 361 975689", note: "25 Jan late arrival (JQ90) · Show at DPS if driver or Grab needs exact pin." },
+    { id: "dc-pundikaya", base: "ubud", title: "Pundi Kaya Ubud", en: "Please take me to Pundi Kaya Ubud at No. 93 Jalan Jero Gadung, Petulu, Ubud (Gianyar).", idText: "Tolong antar saya ke Pundi Kaya Ubud, Jalan Jero Gadung No. 93, Petulu, Ubud, Kabupaten Gianyar.", address: "No.93 Jalan Jero Gadung, Petulu, Ubud 80571", note: "25 Jan late arrival (23:30–00:00, JQ90) · Show at DPS if driver or Grab needs exact pin." },
     { id: "dc-padangbai", base: "gilit", title: "Padang Bai Fast Boat Check-In", en: "Please take me to the fast boat check-in office on Jalan Silayukti, Padang Bai (NOT the public car ferry).", idText: "Tolong antar saya ke kantor check-in kapal cepat di Jalan Silayukti, Pelabuhan Padang Bai (bukan pelabuhan feri umum).", address: "Jalan Silayukti, Pelabuhan Padang Bai, Karangasem, Bali", note: "30 Jan · Arrive 1 hour before departure. Ignore street touts; carry small IDR for ~Rp 30k harbour tax." },
     { id: "dc-mantadive", base: "gilit", title: "Manta Dive Gili Trawangan", en: "I am staying at Manta Dive Resort on the east strip (Jl. Pantai Trawangan).", idText: "Saya menginap di Manta Dive Resort, Jalan Pantai Trawangan (sebelah timur).", address: "Jl. Pantai Trawangan, Gili Trawangan, Lombok Utara 83352", phone: "+62 812-3788-9378", note: "30 Jan – 4 Feb · Walkable/wheelable from harbour; skip horse carts (cidomo)." },
     { id: "dc-mowies", base: "giliair", title: "Mowie's Gili Air", en: "I am staying at Mowie's Bungalows on the southwest beach of Gili Air.", idText: "Saya menginap di Mowie's Bungalows, pantai barat daya Gili Air.", address: "Mowie's Gili Air, Southwest Coast, Lombok Utara 83352", phone: "+62 812-3665-7225", note: "4–9 Feb · Fully Paid. ~10–15 min walk west from Gili Air harbour." },
@@ -165,8 +165,8 @@ window.TRIP_EXTRAS = {
   ],
 
   fieldIntel: [
-    { id: "fi-entry", cat: "Entry & Visas", badge: "badge-ubud", title: "All Indonesia QR + e-VOA Autogates", points: ["Complete free All Indonesia arrival card (immigration + customs + health) within 72h prior (22–25 Jan 2027) at allindonesia.imigrasi.go.id — never pay scam sites.", "Enter your B1 e-VOA number in the form so you can use DPS Autogates instead of manual queues.", "Accommodation regency for Ubud: Kab. Gianyar (Artini 2 Cottage, Jl. Hanoman)."] },
-    { id: "fi-dps", cat: "DPS Arrival", badge: "badge-gilit", title: "DPS Late-Night Pickup (25 Jan · 21:55)", points: ["Walk ~400 m past the arrivals tout line (touts quote IDR 500k+) to the signposted 'Online Taxi Pickup' / GrabCar Lounge or Gojek Lounge if not using a prearranged driver.", "Grab to Ubud runs ~IDR 350k–450k; confirm exact meeting point & flight delay plan if Artini arranges your car.", "Cairns is +2h ahead of Bali (WITA UTC+8), so 21:55 DPS feels like 23:55 Cairns time."] },
+    { id: "fi-entry", cat: "Entry & Visas", badge: "badge-ubud", title: "All Indonesia QR + e-VOA Autogates", points: ["Complete free All Indonesia arrival card (immigration + customs + health) within 72h prior (22–25 Jan 2027) at allindonesia.imigrasi.go.id — never pay scam sites.", "Enter your B1 e-VOA number in the form so you can use DPS Autogates instead of manual queues.", "Accommodation regency for Ubud: Kab. Gianyar (Pundi Kaya Ubud, No.93 Jl. Jero Gadung, Petulu)."] },
+    { id: "fi-dps", cat: "DPS Arrival", badge: "badge-gilit", title: "DPS Late-Night Pickup (25 Jan · 21:55)", points: ["Walk ~400 m past the arrivals tout line (touts quote IDR 500k+) to the signposted 'Online Taxi Pickup' / GrabCar Lounge or Gojek Lounge if not using a prearranged driver.", "Grab to Ubud runs ~IDR 350k–450k; arrange late arrival (23:30–00:00) & pickup plan with Pundi Kaya Ubud in advance.", "Cairns is +2h ahead of Bali (WITA UTC+8), so 21:55 DPS feels like 23:55 Cairns time."] },
     { id: "fi-sim", cat: "Connectivity", badge: "badge-giliair", title: "Telkomsel eSIM Mandatory for Gilis & Lombok", points: ["XL, Indosat & 3 weaken or drop out on the Gili Islands and rural South Lombok — pick an eSIM that explicitly routes on Telkomsel (Airalo, Nomad, Saily, Holafly, Travelsim Asia).", "eSIMs keep your Australian SIM active for ANZ/Medibank SMS OTPs and avoid <90-day passport/IMEI queues.", "Download offline Google Maps & Apple Maps for Bali + Lombok before departing Cairns."] },
     { id: "fi-boat", cat: "Sea & Boats", badge: "badge-gilit", title: "Padang Bai & West Monsoon Swell (Jan–Feb)", points: ["Check in 1 hour early on Jalan Silayukti (not the public car ferry). Ignore street touts.", "Carry small IDR notes for harbour taxes (~IDR 30k at Padang Bai + IDR 20k on Gili Islands).", "Jan–Feb is West Monsoon: morning boats are calmer; rough seas can trigger diversions via Lembar/Bangsal. Keep Medibank receipts for any delay claim."] },
     { id: "fi-reef", cat: "Ocean & Island", badge: "badge-giliair", title: "Gili Currents, Water Shoes & Clean Water", points: ["Strong currents run through the Gili channels — snorkel with a guide/buddy and check tide height on Gili Air's east reef.", "Wear water shoes for low-tide coral entries; never touch coral or sea turtles.", "Note Sept 2026 Gili T water-supply disruption: reputable stays (Manta Dive, Mowie's) have tanks/desal, and brush teeth with sealed bottled water on Gilis & Lombok."] },
@@ -199,13 +199,13 @@ window.TRIP_EXTRAS = {
   nightlyGuide: {
     0: {
       base: "ubud",
-      headline: "Arrival Night · Gentle Settle-In on Jl. Hanoman",
-      vibe: "Late-night arrival (JQ90 lands 21:55 DPS → Artini 2 ~23:30–00:15)",
+      headline: "Arrival Night · Gentle Settle-In at Pundi Kaya Ubud",
+      vibe: "Late-night arrival (JQ90 lands 21:55 DPS → Pundi Kaya Ubud ~23:30–00:00)",
       music: [
-        { venue: "Artini 2 Cottage Gardens", genre: "Quiet Courtyard", time: "23:30+", cover: "Included", note: "Skip big outings tonight—check in smoothly, hydrate, and rest up for Day 2." },
-        { venue: "CP Lounge Ubud (if wide awake)", genre: "Club DJs", time: "00:00–03:00", cover: "Free entry", url: "https://www.cp-lounge.com/", note: "Jl. Monkey Forest No. 15 (~10 min walk). Men's singlets not permitted." }
+        { venue: "Pundi Kaya Ubud · Private Pool Suite", genre: "Quiet Sanctuary", time: "23:30+", cover: "Included", note: "Skip big outings tonight—check in smoothly, hydrate, and rest up in your 80 m² suite." },
+        { venue: "CP Lounge Ubud (if wide awake)", genre: "Club DJs", time: "00:00–03:00", cover: "Free entry", url: "https://www.cp-lounge.com/", note: "Jl. Monkey Forest No. 15 (short Grab/ride). Men's singlets not permitted." }
       ],
-      eveningPlan: "Take your prearranged car or GrabCar Lounge straight to Artini 2 Cottage on Jl. Hanoman. Keep toiletries and a fresh shirt in carry-on."
+      eveningPlan: "Take your prearranged car or GrabCar Lounge straight to Pundi Kaya Ubud (No.93 Jl. Jero Gadung, Petulu). Keep toiletries and a fresh shirt in carry-on."
     },
     1: {
       base: "ubud",
@@ -311,8 +311,8 @@ window.TRIP_EXTRAS = {
 
   nearbyHubs: {
     ubud: {
-      anchor: "Artini 2 Cottage · Jalan Hanoman, Ubud",
-      note: "You're staying in the sweet spot of central-south Ubud—quiet garden cottages right on Jl. Hanoman with spas, specialty coffee, ARMA Museum, and live music all within walking distance.",
+      anchor: "Pundi Kaya Ubud · No.93 Jalan Jero Gadung, Petulu",
+      note: "You're staying in a quiet Suite with Private Pool (80 m²) tucked along Jalan Jero Gadung in Petulu—about 10–15 minutes' walk from Ubud Palace, Seniman Coffee, and central Ubud's live music & spas.",
       rings: [
         {
           ring: "0–6 Min Walk (On Jl. Hanoman)",

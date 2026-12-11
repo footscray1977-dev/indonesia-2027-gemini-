@@ -825,7 +825,7 @@
 
   // --- Show-to-Driver Modal & Big Phrase Modal ---
   const driverModal = document.getElementById("driverCardModal");
-  let activeDriverCardId = (EX.driverCards?.[0]?.id) || "dc-artini";
+  let activeDriverCardId = (EX.driverCards?.[0]?.id) || "dc-pundikaya";
   function openDriverCard(cardId) {
     const cards = EX.driverCards || [];
     if (!cards.length) return;
@@ -946,7 +946,7 @@
     if (!el) return;
     const activeIdx = getActiveTripDayIdx();
     const d = activeIdx !== null ? D.days[activeIdx] : null;
-    const baseToCard = { ubud: "dc-artini", gilit: "dc-mantadive", giliair: "dc-mowies", kuta: "dc-oasis" };
+    const baseToCard = { ubud: "dc-pundikaya", gilit: "dc-mantadive", giliair: "dc-mowies", kuta: "dc-oasis" };
     el.innerHTML = `
       <div class="card" style="background:var(--surface);border:1.5px solid var(--border-strong);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -1131,7 +1131,7 @@
   // --- Hero Scene Switcher ---
   const heroScenes = {
     all: { img: "assets/scene-0.jpg", title: "From green Ubud mornings to turquoise Gili & Lombok days.", desc: "Five nights inland in Ubud, five nights on Gili Trawangan, five slower nights on Gili Air, and three nights in Kuta Lombok with East and West coast beach loops." },
-    ubud: { img: "assets/scene-1.jpg", title: "Ubud · Artini 2 Cottage (25–30 Jan)", desc: "Five inland nights on Jl. Hanoman. Rice-field walks at dawn, Seniman specialty coffee, ARMA Museum on rainy afternoons, and Casa Luna cooking." },
+    ubud: { img: "assets/scene-1.jpg", title: "Ubud · Pundi Kaya Ubud (25–30 Jan)", desc: "Five inland nights in a Suite with Private Pool on Jl. Jero Gadung, Petulu. Rice-field walks at dawn, Seniman specialty coffee, ARMA Museum on rainy afternoons, and Casa Luna cooking." },
     gilit: { img: "assets/scene-2.jpg", title: "Gili Trawangan · Manta Dive Resort (30 Jan–4 Feb)", desc: "Five nights on the east strip. Reef dives and Biorock coral snorkels, sunset cycling, Pasar Seni night market, and an optional Gili Meno hop." },
     giliair: { img: "assets/scene-3.jpg", title: "Gili Air · Mowie's Deluxe Studio (4–9 Feb)", desc: "Five slower southwest beachfront nights (Fully Paid). Gili Coffee Roasters, Pituq art workshops, and Chinese New Year weekend." },
     kuta: { img: "assets/scene-4.jpg", title: "Kuta Lombok · Oasis Dune Villas (9–12 Feb)", desc: "Three nights in a 90 m² villa (50% deposit paid). 07:00 NOHI breakfasts, East & West coast beach loops, and Ramadan street-food evenings." }
@@ -1248,7 +1248,7 @@
   let currentFocus = "ubud";
 
   const focusQueries = {
-    ubud: { q: "Artini 2 Cottage Ubud, Bali", z: 15 },
+    ubud: { q: "Pundi Kaya Ubud, Bali", z: 15 },
     padangbai: { q: "Padang Bai Harbour, Bali", z: 15 },
     gilit: { q: "Manta Dive Gili Trawangan Resort", z: 15 },
     gilimeno: { q: "Gili Meno, Lombok", z: 15 },
@@ -1510,7 +1510,7 @@
       dates: "25–30 Jan 2027 · 5 Nights",
       img: "assets/scene-1.jpg",
       badge: "badge-ubud",
-      vibe: "Base: Artini 2 Cottage (Jl. Hanoman). Early morning rice-field walks, world-class Indonesian filter coffee, ARMA Museum on rainy afternoons, and Ayung rafting or Gunung Kawi.",
+      vibe: "Base: Pundi Kaya Ubud (Suite with Private Pool · No.93 Jl. Jero Gadung, Petulu). Early morning rice-field walks, world-class Indonesian filter coffee, ARMA Museum on rainy afternoons, and Ayung rafting or Gunung Kawi.",
       tips: ["Confirm after-midnight check-in for 25 Jan JQ90 arrival.", "Withdraw IDR 3,000,000 island cash on Fri 29 Jan before Padang Bai boat.", "Keep ARMA Museum or Casa Luna cooking ready for wet-season showers."]
     },
     gilit: {
@@ -2395,7 +2395,7 @@
     const el = document.getElementById("boatDriverTrackerCard");
     if (!el) return;
     const legs = [
-      { id: "leg-dpstoubud", title: "25 Jan · DPS Airport → Artini 2 Ubud", target: "Prearranged driver (late-night JQ90 arrival)" },
+      { id: "leg-dpstoubud", title: "25 Jan · DPS Airport → Pundi Kaya Ubud", target: "Prearranged driver (late-night 23:30–00:00 arrival)" },
       { id: "leg-padangbai", title: "30 Jan · Ubud → Padang Bai → Gili T", target: "BlueWater 10:15 or Ekajaya 09:00 + pickup" },
       { id: "leg-giliair", title: "4 Feb · Gili T → Gili Air", target: "Public speedboat (~10:00) or Island Hopper" },
       { id: "leg-kutaloops", title: "9–12 Feb · Gili Air → Bangsal/Teluk Nare → Kuta + 10–11 Loops + LOP", target: "Target IDR 1.2M–1.6M (2 loops) + harbour & LOP transfers" }
@@ -2494,7 +2494,7 @@
     }).join("");
 
     document.querySelectorAll("[data-stay-copy]").forEach(b => b.addEventListener("click", () => copyText(b.dataset.stayCopy, "Stay address copied")));
-    const stayToDc = { ubud: "dc-artini", gilit: "dc-mantadive", giliair: "dc-mowies", kuta: "dc-oasis" };
+    const stayToDc = { ubud: "dc-pundikaya", gilit: "dc-mantadive", giliair: "dc-mowies", kuta: "dc-oasis" };
     document.querySelectorAll("[data-stay-dc]").forEach(b => b.addEventListener("click", () => openDriverCard(stayToDc[b.dataset.stayDc])));
 
     document.querySelectorAll("[data-stay-photo]").forEach(img => {
@@ -2973,7 +2973,7 @@
               <div>
                 <span class="badge badge-paid">🏠 WHERE THE LOCALS EAT · 4 MAIN STAYS</span>
                 <h3 style="font-family:var(--font-display);margin:6px 0 2px;font-size:1.25rem;">Top 3 Local Warungs Near Each of Your 4 Stays</h3>
-                <p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">Authentic, high-turnover local kitchens within easy reach of Artini 2, Manta Dive, Mowie's &amp; Oasis Dune Villas.</p>
+                <p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">Authentic, high-turnover local kitchens within easy reach of Pundi Kaya Ubud, Manta Dive, Mowie's &amp; Oasis Dune Villas.</p>
               </div>
             </div>
             <div class="grid-${baseKeys.length === 1 ? "1" : "2"}">
@@ -3413,7 +3413,8 @@
       const milestones = [
         { when: "T-6 Weeks (Mid Dec)", title: "GP / Travel Clinic & Meds", note: "Hep A, Typhoid, Rabies/JE, Malaria advice + BPOM original-box prescriptions." },
         { when: "T-3 Weeks (Early Jan)", title: "Lock Boats, Drivers & eSIM", note: "Book 30 Jan Padang Bai boat, Kuta driver (10–11 Feb), Telkomsel eSIM & confirm Oasis balance." },
-        { when: "T-3 Days (22–25 Jan)", title: "All Indonesia QR + Artini Payment", note: "Submit free All Indonesia card (Kab. Gianyar + e-VOA #), save QR offline; 22 Jan Artini 2 pay." },
+        { when: "T-16 Days (9–11 Jan)", title: "Pundi Kaya Ubud Payment & Cancel Cutoff", note: "Pay Pundi Kaya Ubud (AUD 516) on 9 Jan; free cancellation closes 11 Jan 2027." },
+        { when: "T-3 Days (22–25 Jan)", title: "All Indonesia QR + Late Arrival Check", note: "Submit free All Indonesia card (Kab. Gianyar + e-VOA #), save QR offline; confirm 23:30–00:00 arrival with Pundi Kaya." },
         { when: "T-Day (25 Jan · 19:15)", title: "Depart CNS (JQ90) → DPS 21:55", note: "Offline Google Maps + Drive PDFs + Grab Lounge/Driver card ready." }
       ];
       tl.innerHTML = `
