@@ -315,8 +315,9 @@ window.TRIP_EXTRAS = {
       note: "You're staying in a quiet Suite with Private Pool (80 m²) tucked along Jalan Jero Gadung in Petulu—about 10–15 minutes' walk from Ubud Palace, Seniman Coffee, and central Ubud's live music & spas.",
       rings: [
         {
-          ring: "0–6 Min Walk (On Jl. Hanoman)",
+          ring: "0–6 Min Walk (Petulu & Nearby)",
           spots: [
+            { name: "Usane Kitchen", cat: "Café & Eatery", dist: "1 min walk (opposite Pundi Kaya, No.93A)", hours: "07:00–22:00 daily", cost: "Rp 50k–120k", why: "Right across Jl. Jero Gadung for coffee, Indonesian dishes, burgers, pasta & pizza (veg/GF/halal options).", url: "https://www.google.com/maps/search/?api=1&query=Usane+Kitchen+Ubud+Petulu" },
             { name: "Ubud Aura Wellness Sanctuary", cat: "Spa & Massage", dist: "2–4 min walk (Jl. Hanoman 888)", hours: "12:00–20:00 daily", cost: "From IDR 325,000", why: "5.0★ rated lymphatic boreh, foot therapy & garden pool.", url: "https://www.fresha.com/a/ubud-aura-wellness-sanctuary-bali-gianyar-regency-jalan-hanoman-888-nmpq9nvl" },
             { name: "ARMA Museum & Gardens", cat: "Art & Rain Anchor", dist: "4 min walk (0.4 km)", hours: "09:00–18:00", cost: "~IDR 100k–150k", why: "Sheltered Balinese painting pavilions & lush lotus gardens—ideal if afternoon rain hits.", url: "https://www.google.com/maps/search/?api=1&query=ARMA+Museum+Ubud" },
             { name: "SUKA Espresso Ubud", cat: "Morning Coffee", dist: "5 min walk", hours: "07:30–22:00", cost: "Rp 50k–140k", why: "Easy Day 2 sleep-in brunch spot just down the street.", url: "https://www.google.com/maps/search/?api=1&query=SUKA+Espresso+Ubud" }
